@@ -45,16 +45,16 @@ local r1 = { version = 2, ['2589'] = { m = 140, h = { [2501] = 140 }, l = { [250
 eq(L.mergeEntry(entry, r1, 100, 'PvP'), 1, 'mergeEntry añade ítem nuevo')
 local r2 = { version = 2, ['2589'] = { m = 135, h = { [2501] = 160 }, l = { [2501] = 110 }, a = { [2501] = 9 } } }
 eq(L.mergeEntry(entry, r2, 200, 'PvP'), 1, 'mergeEntry actualiza mismo día')
-local it = entry.items['2589']
+local it = L.decodeObs(entry.items['2589'])
 eq(it.hi, 160, 'merge hi=max'); eq(it.lo, 110, 'merge lo=min'); eq(it.av, 9, 'merge av=max'); eq(it.m, 135, 'merge m=último')
 eq(entry.at, 200, 'merge at'); eq(entry.realm, 'PvP', 'merge realm')
 eq(L.mergeEntry(entry, r2, 300, 'PvP'), 0, 'merge idéntico no cuenta cambio')
 local r3 = { version = 2, ['2589'] = { m = 100, h = { [2502] = 100 } } }
 L.mergeEntry(entry, r3, 400, 'PvP')
-eq(entry.items['2589'].d, 2502, 'merge día nuevo reemplaza')
+eq(L.decodeObs(entry.items['2589']).d, 2502, 'merge día nuevo reemplaza')
 local r4 = { version = 2, ['2589'] = { m = 999, h = { [2499] = 999 } } }
 L.mergeEntry(entry, r4, 500, 'PvP')
-eq(entry.items['2589'].d, 2502, 'merge día viejo no retrocede')
+eq(L.decodeObs(entry.items['2589']).d, 2502, 'merge día viejo no retrocede')
 
 -- prune: retención y tope.
 local j = { version = 1, retentionDays = 14, entries = {} }
@@ -99,13 +99,13 @@ scripts['OnEvent'](nil, 'PLAYER_ENTERING_WORLD')
 ok(type(WoWForeverBridgeDB) == 'table' and WoWForeverBridgeDB.version == 1, 'login crea diario')
 local day = L.dayOf(nowValue)
 ok(WoWForeverBridgeDB.entries[day] ~= nil, 'login captura estado inicial')
-eq(WoWForeverBridgeDB.entries[day].items['2589'].m, 140, 'login captura precio')
+eq(L.decodeObs(WoWForeverBridgeDB.entries[day].items['2589']).m, 140, 'login captura precio')
 
 -- Escaneo: cambia la DB; el ticker (20 s) la captura.
 AUCTIONATOR_PRICE_DATABASE['PvP']['2589'].h[2501] = 150
 AUCTIONATOR_PRICE_DATABASE['PvP']['2589'].m = 150
 scripts['OnUpdate'](nil, 21)
-eq(WoWForeverBridgeDB.entries[day].items['2589'].hi, 150, 'ticker captura escaneo')
+eq(L.decodeObs(WoWForeverBridgeDB.entries[day].items['2589']).hi, 150, 'ticker captura escaneo')
 
 -- Mismo estado: el ticker no duplica trabajo (sin cambio de huella).
 local atBefore = WoWForeverBridgeDB.entries[day].at
@@ -502,6 +502,234 @@ eq(pwEquip.equipado[5].l, 'INVTYPE_CHEST', 'equipo por slot guarda equipLoc')
 eq(pwEquip.equipado[5].k.ITEM_MOD_AGILITY_SHORT, 12, 'equipo por slot guarda stats')
 eq(pwEquip.equipado[1], nil, 'equipo por slot omite slots vacíos')
 ok(type(pwEquip.equipo.valores) == 'table', 'equipo.valores (Pawn) sigue intacto')
+
+-- ===== 1.4.0: formato compacto, migración, casas y tope de tamaño =====
+L = WoWForeverBridgeLogic
+ok(L.esClaveSimple('2589') and L.esClaveSimple(2589), 'clave simple numérica')
+ok(not L.esClaveSimple('gr:15502:of the Monkey') and not L.esClaveSimple('0') and not L.esClaveSimple('012'), 'variantes y ceros no son simples')
+local enc = L.encodeObs({ d = 2525, m = 140, hi = 160, lo = 120, av = 7 })
+eq(enc, '2525,140,160,120,7', 'encodeObs')
+local dec = L.decodeObs(enc)
+eq(dec.d, 2525, 'decodeObs d'); eq(dec.hi, 160, 'decodeObs hi'); eq(dec.av, 7, 'decodeObs av')
+eq(L.decodeObs('2525,140,160,120,').av, nil, 'decodeObs av vacío = nil')
+ok(L.decodeObs('2525,140,100,120,1') == nil, 'decodeObs lo>hi inválido')
+ok(L.decodeObs('x') == nil and L.decodeObs(5) == nil, 'decodeObs basura')
+eq(L.decodeObs({ d = 1, m = 5, hi = 5, lo = 5, av = 2 }).m, 5, 'decodeObs acepta tabla legacy')
+
+-- mergeEntry 1.4.0: solo claves simples y observaciones desde minDay.
+local e14 = { day = 2525, items = {} }
+local r14 = { version = 2,
+  ['2589'] = { m = 10, h = { [2525] = 10 } },
+  ['2592'] = { m = 20, h = { [2520] = 20 } },
+  ['gr:15502:of the Monkey'] = { m = 30, h = { [2525] = 30 } },
+}
+eq(L.mergeEntry(e14, r14, 1, 'PvP Horde', 2524), 1, 'merge ignora variantes y días viejos')
+ok(e14.items['2592'] == nil and e14.items['gr:15502:of the Monkey'] == nil, 'merge no copia viejo ni variante')
+eq(type(e14.items['2589']), 'string', 'merge guarda cadena compacta')
+
+-- migrar: formato 1 -> 2, idempotente.
+local jm = { version = 1, retentionDays = 14, entries = {
+  [2525] = { day = 2525, items = {
+    ['2589'] = { d = 2525, m = 10, hi = 12, lo = 9, av = 3 },
+    ['2590'] = { d = 2524, m = 11, hi = 11, lo = 11 },
+    ['2591'] = { d = 2510, m = 12, hi = 12, lo = 12 },
+    ['g:1:30'] = { d = 2525, m = 13, hi = 13, lo = 13 },
+  } } } }
+eq(L.migrar(jm), 2, 'migrar quita copia vieja y variante')
+eq(jm.formato, 2, 'migrar marca formato 2')
+eq(L.decodeObs(jm.entries[2525].items['2589']).av, 3, 'migrar conserva y codifica')
+ok(jm.entries[2525].items['2590'] ~= nil, 'migrar conserva observación de ayer')
+eq(L.migrar(jm), 0, 'migrar idempotente')
+eq(L.ensure(nil).formato, 2, 'diario nuevo nace en formato 2')
+
+-- Detección de casa.
+eq(L.npcIdDeGuid('Creature-0-4372-1-25-8661-0000123456'), 8661, 'npcIdDeGuid')
+ok(L.npcIdDeGuid('Player-4372-0ABC') == nil and L.npcIdDeGuid(nil) == nil, 'npcIdDeGuid no criatura')
+local c, m = L.casaDe(8661, nil, true); eq(c, 'Neutral', 'Beardo neutral'); eq(m, 'id+faccion', 'Beardo método doble')
+c, m = L.casaDe(8673, 'Horde', true); eq(c, 'Horde', 'Thathung Horda')
+c, m = L.casaDe(8719, 'Alliance', true); eq(c, 'Alliance', 'Fitch Alianza')
+c, m = L.casaDe(8661, 'Horde', true); ok(c == nil, 'id y facción en conflicto: sin casa'); eq(m, 'conflicto', 'método conflicto')
+c, m = L.casaDe(nil, nil, true); eq(c, 'Neutral', 'subastador desconocido sin facción -> neutral'); eq(m, 'faccion', 'método facción')
+c, m = L.casaDe(99999, 'Alliance', true); eq(c, 'Alliance', 'desconocido con facción')
+c, m = L.casaDe(nil, nil, false); ok(c == nil, 'sin NPC ni facción legible no adivina'); eq(m, 'sin-subastador', 'método sin subastador')
+c, m = L.casaDe(9858, nil, false); eq(c, 'Neutral', 'facción secreta: vale el id'); eq(m, 'id', 'método id')
+eq(L.nombreRuleset(true, false, false), 'PvP', 'ruleset PvP'); eq(L.nombreRuleset(true, true, false), 'RPPvP', 'ruleset RPPvP')
+eq(L.nombreRuleset(false, false, true), 'HC', 'ruleset HC'); eq(L.nombreRuleset(false, false, false), 'PvE', 'ruleset PvE')
+ok(L.claseSimple(7) and L.claseSimple(0), 'clase simple: bienes comerciables, consumibles')
+ok(not L.claseSimple(2) and not L.claseSimple(4) and not L.claseSimple(17) and not L.claseSimple(nil), 'armas, armaduras, mascotas y desconocido fuera')
+
+-- observarCasa: semántica diaria por casa.
+local cs = L.ensureCasas(nil)
+ok(L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', 4306, 100, 20, 10), 'observar primera vez')
+ok(L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', '4306', 80, 35, 20), 'observar segunda vez')
+ok(L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', '4306', 90, 10, 30), 'observar tercera vez')
+local sN = cs.dias[2525]['PvP|Neutral']
+local oN = L.decodeCasa(sN.items['4306'])
+eq(oN.m, 90, 'casa m=último'); eq(oN.lo, 80, 'casa lo=min'); eq(oN.hi, 100, 'casa hi=max')
+eq(oN.av, 35, 'casa av=max'); eq(oN.n, 3, 'casa n=veces'); eq(sN.at, 30, 'casa at'); eq(sN.fj, 'Horde', 'casa facción del personaje')
+L.observarCasa(cs, 2525, 'PvP', 'Horde', 'Horde', '4306', 70, 50, 40)
+eq(L.decodeCasa(cs.dias[2525]['PvP|Horde'].items['4306']).m, 70, 'facción y neutral separadas')
+eq(L.decodeCasa(cs.dias[2525]['PvP|Neutral'].items['4306']).m, 90, 'neutral intacta tras facción')
+ok(not L.observarCasa(cs, 2525, 'PvP', 'Goblin', 'Horde', '4306', 70, 1, 1), 'casa inválida rechazada')
+ok(not L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', 'gr:1:x', 70, 1, 1), 'variante rechazada')
+ok(not L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', '4306', 0, 1, 1), 'precio 0 rechazado')
+ok(L.observarCasa(cs, 2525, 'PvP', 'Neutral', 'Horde', '4307', 55.9, nil, 1), 'cantidad ausente vale 0')
+eq(L.decodeCasa(sN.items['4307']).m, 55, 'precio fraccionario se trunca')
+ok(L.decodeCasa('1,2,1,0,1') == nil and L.decodeCasa('1,1,1,0,0') == nil, 'decodeCasa inválido')
+
+local acc = {}
+L.acumular(acc, 4306, 1000, 10); L.acumular(acc, 4306, 450, 5); L.acumular(acc, 4306, 0, 5); L.acumular(acc, 4306, 100, 0)
+eq(acc[4306][1], 90, 'acumular mínimo unitario'); eq(acc[4306][2], 15, 'acumular unidades')
+
+cs.dias[2500] = { ['PvP|Neutral'] = { grupo = 'PvP', casa = 'Neutral', items = { ['1'] = '1,1,1,1,1' } } }
+eq(L.podarCasas(cs, 2525, 14), 1, 'podarCasas por retención'); ok(cs.dias[2500] == nil and cs.dias[2525] ~= nil, 'podarCasas conserva recientes')
+
+-- Tope de tamaño: quita días viejos de ambos bloques, nunca el de hoy.
+local jt = L.ensure(nil)
+for d = 2520, 2525 do
+  jt.entries[d] = { day = d, at = 1, realm = 'PvP Horde', items = {} }
+  for k = 1, 10 do jt.entries[d].items[tostring(k)] = d .. ',1,1,1,1' end
+end
+jt.casas = L.ensureCasas(nil)
+for d = 2519, 2525 do
+  jt.casas.dias[d] = { ['PvP|Neutral'] = { grupo = 'PvP', casa = 'Neutral', items = {} } }
+  for k = 1, 10 do jt.casas.dias[d]['PvP|Neutral'].items[tostring(k)] = '1,1,1,1,1' end
+end
+eq(L.contarObservaciones(jt), 130, 'contarObservaciones')
+eq(L.podarPorTamano(jt, 2525, 60), 4, 'podarPorTamano quita los días más viejos')
+ok(jt.casas.dias[2519] == nil and jt.entries[2520] == nil and jt.casas.dias[2520] == nil and jt.entries[2522] == nil, 'podarPorTamano quita de ambos bloques')
+ok(jt.entries[2525] ~= nil and jt.casas.dias[2525] ~= nil, 'podarPorTamano conserva el día en curso')
+eq(L.podarPorTamano(jt, 2525, 1), 2, 'podarPorTamano se detiene en el día en curso')
+ok(jt.entries[2525] ~= nil, 'día en curso nunca se poda')
+
+-- ===== Pegamento 1.4.0 con la casa de subastas simulada =====
+local ev2, sc2 = {}, {}
+_G.CreateFrame = function()
+  local f = {}
+  function f:RegisterEvent(e) ev2[e] = true end
+  function f:SetScript(h, fn) sc2[h] = fn end
+  return f
+end
+local SECRETO = {}
+_G.issecretvalue = function(v) return v == SECRETO end
+local npc = { existe = true, guid = 'Creature-0-1-1-1-8661-00001', faccion = nil }
+_G.UnitExists = function(u) if u == 'npc' then return npc.existe end return true end
+_G.UnitGUID = function(u) if u == 'npc' then return npc.guid end return nil end
+_G.UnitFactionGroup = function(u) if u == 'player' then return 'Horde' end return npc.faccion end
+_G.RegionalUniqueNamesEnabled = function() return true end
+_G.Enum = { GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 } }
+_G.C_GameRules = { IsGameRuleActive = function(r) return r == 1 end }
+_G.C_Item = { GetItemInfoInstant = function(id)
+  if id == 2589 or id == 4306 then return id, 'Tradeskill', 'Cloth', '', 1, 7, 5 end
+  if id == 15502 then return id, 'Armor', 'Leather', 'INVTYPE_FEET', 1, 4, 2 end
+  return nil
+end }
+local browse = {}
+local replicaInfo = {}
+_G.C_AuctionHouse = {
+  GetBrowseResults = function() return browse end,
+  HasFullBrowseResults = function() return true end,
+  GetCommoditySearchResultInfo = function(id, i) if id == 2589 and i == 1 then return { unitPrice = 77 } end end,
+  GetCommoditySearchResultsQuantity = function() return 400 end,
+  GetNumItemSearchResults = function() return 2 end,
+  GetItemSearchResultInfo = function(_, i) return ({ { buyoutAmount = 500, quantity = 1 }, { buyoutAmount = 900, quantity = 3 } })[i] end,
+  GetItemSearchResultsQuantity = function() return 4 end,
+  GetNumReplicateItems = function() return #replicaInfo end,
+  GetReplicateItemInfo = function(i) local r = replicaInfo[i + 1]; return nil, nil, r[1], 1, true, 1, nil, 0, 0, r[2], 0, nil, nil, nil, nil, 0, r[3], true end,
+}
+nowValue = 1577836800 + 86400 * 2525 + 3600
+_G.WoWForeverBridgeDB = nil
+_G.AUCTIONATOR_PRICE_DATABASE = { __dbversion = 8, ['PvP Horde'] = { version = 2, ['2589'] = { m = 140, h = { [2525] = 140 } } } }
+dofile('addon/WoWForeverBridge/Bridge.lua')
+ok(ev2['AUCTION_HOUSE_SHOW'] and ev2['REPLICATE_ITEM_LIST_UPDATE'] and ev2['COMMODITY_SEARCH_RESULTS_UPDATED'], 'registra eventos de la casa')
+sc2['OnEvent'](nil, 'PLAYER_ENTERING_WORLD')
+local hoy = L.dayOf(nowValue)
+
+-- Resultados antes de abrir la casa: no se anotan (casa desconocida).
+browse = { { itemKey = { itemID = 4306, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 50, totalQuantity = 9 } }
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')
+ok(WoWForeverBridgeDB.casas == nil or next(WoWForeverBridgeDB.casas.dias) == nil, 'sin casa abierta no anota')
+
+-- Casa neutral (Beardo, sin facción).
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_SHOW')
+eq(WoWForeverBridgeDB.casas.ultima.casa, 'Neutral', 'detecta casa neutral')
+eq(WoWForeverBridgeDB.casas.ultima.grupo, 'PvP', 'grupo por reglas como Auctionator')
+eq(WoWForeverBridgeDB.casas.ultima.npc, 8661, 'guarda el subastador como evidencia')
+browse = {
+  { itemKey = { itemID = 4306, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 50, totalQuantity = 9 },
+  { itemKey = { itemID = 15502, itemLevel = 20, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 999, totalQuantity = 1 },
+  { itemKey = { itemID = 2589, itemLevel = 0, itemSuffix = 7, battlePetSpeciesID = 0 }, minPrice = 5, totalQuantity = 1 },
+}
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')
+local slotN = WoWForeverBridgeDB.casas.dias[hoy]['PvP|Neutral']
+eq(L.decodeCasa(slotN.items['4306']).m, 50, 'anota resultado de búsqueda en neutral')
+ok(slotN.items['15502'] == nil, 'equipo no se anota'); ok(slotN.items['2589'] == nil, 'ítem con sufijo no se anota')
+eq(slotN.fj, 'Horde', 'anota la facción del personaje')
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_ADDED', { { itemKey = { itemID = 4306, itemSuffix = 0 }, minPrice = 45, totalQuantity = 12 } })
+eq(L.decodeCasa(slotN.items['4306']).lo, 45, 'resultados añadidos se anotan')
+sc2['OnEvent'](nil, 'COMMODITY_SEARCH_RESULTS_UPDATED', 2589)
+local o2589 = L.decodeCasa(slotN.items['2589'])
+eq(o2589.m, 77, 'búsqueda de mercancía: precio unitario'); eq(o2589.av, 400, 'búsqueda de mercancía: unidades')
+sc2['OnEvent'](nil, 'ITEM_SEARCH_RESULTS_UPDATED', { itemID = 4306, itemSuffix = 0, battlePetSpeciesID = 0 })
+eq(L.decodeCasa(slotN.items['4306']).m, 300, 'búsqueda de ítem: mínimo unitario')
+
+-- Escaneo completo en tandas.
+replicaInfo = {}
+for i = 1, 1200 do replicaInfo[i] = { 2, 2000 + i, 4306 } end
+replicaInfo[1201] = { 1, 5000, 15502 }
+sc2['OnEvent'](nil, 'REPLICATE_ITEM_LIST_UPDATE')
+sc2['OnUpdate'](nil, 0.01); sc2['OnUpdate'](nil, 0.01)
+local antes = L.decodeCasa(slotN.items['4306']).n
+sc2['OnUpdate'](nil, 0.01)
+local despues = L.decodeCasa(slotN.items['4306'])
+eq(despues.n, antes + 1, 'escaneo completo anota al terminar las tandas')
+eq(despues.m, 1000, 'escaneo completo: mínimo unitario'); eq(despues.av, 2400, 'escaneo completo: unidades')
+eq(slotN.c, 1, 'escaneo completo marca el día')
+
+-- Cerrar y abrir la casa de la Horda.
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_CLOSED')
+npc.guid = 'Creature-0-1-1-1-8673-00002'; npc.faccion = 'Horde'
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_SHOW')
+eq(WoWForeverBridgeDB.casas.ultima.casa, 'Horde', 'detecta casa de la Horda')
+sc2['OnEvent'](nil, 'COMMODITY_SEARCH_RESULTS_UPDATED', 2589)
+eq(L.decodeCasa(WoWForeverBridgeDB.casas.dias[hoy]['PvP|Horde'].items['2589']).m, 77, 'anota en la casa de la Horda')
+eq(L.decodeCasa(slotN.items['2589']).n, 1, 'la neutral no recibe lo de la Horda')
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_CLOSED')
+
+-- Facción secreta: se usa el id; NPC ausente: no se adivina.
+npc.guid = 'Creature-0-1-1-1-9857-00003'; npc.faccion = SECRETO
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_SHOW')
+eq(WoWForeverBridgeDB.casas.ultima.casa, 'Neutral', 'facción secreta: casa por id'); eq(WoWForeverBridgeDB.casas.ultima.metodo, 'id', 'método id')
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_CLOSED')
+npc.existe = false
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_SHOW')
+ok(WoWForeverBridgeDB.casas.ultima.casa == nil, 'sin subastador no se adivina')
+sc2['OnEvent'](nil, 'COMMODITY_SEARCH_RESULTS_UPDATED', 2589)
+eq(L.decodeCasa(WoWForeverBridgeDB.casas.dias[hoy]['PvP|Horde'].items['2589']).n, 1, 'casa sin identificar no anota')
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_CLOSED')
+
+-- API rota: no revienta.
+_G.C_AuctionHouse.GetBrowseResults = function() error('boom') end
+npc.existe = true; npc.guid = 'Creature-0-1-1-1-8661-00001'; npc.faccion = nil
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_SHOW')
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')
+ok(true, 'API de la casa rota no revienta')
+SlashCmdList['WOWFOREVERBRIDGE']('casa')
+ok(chatLog[#chatLog] ~= nil, '/wfb casa responde')
+sc2['OnEvent'](nil, 'PLAYER_LOGOUT')
+ok(WoWForeverBridgeDB.formato == 2, 'logout deja formato 2')
+
+-- Migración al iniciar sesión con un diario viejo.
+_G.WoWForeverBridgeDB = { version = 1, retentionDays = 14, entries = {
+  [hoy] = { day = hoy, at = 1, realm = 'PvP Horde', items = {
+    ['2589'] = { d = 2525, m = 10, hi = 10, lo = 10 },
+    ['gr:15502:of the Monkey'] = { d = 2525, m = 10, hi = 10, lo = 10 },
+  } } } }
+sc2['OnEvent'](nil, 'PLAYER_ENTERING_WORLD')
+eq(WoWForeverBridgeDB.formato, 2, 'login migra diario viejo')
+ok(WoWForeverBridgeDB.entries[hoy].items['gr:15502:of the Monkey'] == nil, 'login migra quitando variantes')
+eq(type(WoWForeverBridgeDB.entries[hoy].items['2589']), 'string', 'login migra a cadena')
+_G.issecretvalue = nil
 
 print(string.format('test_bridge.lua: %d checks, %d fallos', checks, failures))
 os.exit(failures == 0 and 0 or 1)

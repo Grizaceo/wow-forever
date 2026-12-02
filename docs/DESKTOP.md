@@ -181,7 +181,7 @@ node desktop/test/tsm.mjs
 
 ## Puente WoWForeverBridge (diario por día)
 
-`WoWForeverBridge` (addon propio, v1.0.1, en `addon/WoWForeverBridge/`) captura
+`WoWForeverBridge` (addon propio, v1.4.0, en `addon/WoWForeverBridge/`) captura
 cada escaneo de Auctionator en un **diario por día** (`WoWForeverBridge.lua`,
 SavedVariables `WoWForeverBridgeDB`). A diferencia del `Auctionator.lua` —que el
 addon sobrescribe y poda a ~21 días—, el diario conserva una entrada por día con
@@ -199,13 +199,30 @@ Auctionator descarte sus propios días.
   `docs/MERCADOS-PROCEDENCIA.md`). No es un bug a corregir.
 - El diario se fusiona en el mismo histórico v2 que Auctionator; no crea un canal
   aparte. La UI muestra «Puente» como fuente junto a Auctionator y TSM.
+- **Formato 2 (1.4.0).** Cada observación es una cadena `"d,m,hi,lo,av"` y el
+  diario guarda solo claves simples (ID numérico) observadas hoy o ayer. El diario
+  viejo copiaba cada día la base entera de Auctionator, variantes de equipo
+  incluidas (~50.000 observaciones por día; un archivo real llegó a 57 MB), y el
+  plugin rechaza todo lo que pase de 8 MiB. Al iniciar sesión el addon migra el
+  diario viejo y al salir poda los días más viejos si se acerca al tope
+  (`Logic.podarPorTamano`). Las variantes de equipo siguen llegando desde
+  `Auctionator.lua`. `parseBridge` acepta los dos formatos.
+- **Precios por casa (1.4.0).** Bloque `casas` del mismo diario: lo que el addon
+  vio en cada casa abierta (Horde, Alliance o Neutral), identificada por el
+  subastador. `src/casas.js` lo fusiona en `casas-{a,b}.json` (índice
+  `casas-pointer`), lo compara con la comisión supuesta y editable
+  (`casas-comision`, 5 %/15 %) y escribe `casas-agente.json` para
+  `consultar.py casas`. Vista: `src/vistas/mercado/casas.jsx` (tarjeta
+  **¿Dónde vender?** y bloque del detalle). Reglas en
+  `docs/MERCADOS-PROCEDENCIA.md`.
 
 Pruebas específicas:
 
 ```sh
 lua addon/tests/test_bridge.lua
-node --test tests/bridge-sync.test.mjs
+node --test tests/bridge-sync.test.mjs tests/casas.test.mjs
 node desktop/test/bridge.mjs
+node desktop/test/casas.mjs
 ```
 
 ## Estado del personaje (SimulationCraft)

@@ -1,0 +1,109 @@
+{
+ "v": 1,
+ "hoy": 2525,
+ "ventanaDias": 7,
+ "umbralParecido": 0.05,
+ "comision": {
+  "faccionBps": 500,
+  "neutralBps": 1500,
+  "supuesta": true
+ },
+ "ultimaCasa": {
+  "casa": "Neutral",
+  "metodo": "id+faccion",
+  "npc": 8661,
+  "grupo": "PvP",
+  "fj": "Horde",
+  "at": 1795002525
+ },
+ "grupos": {
+  "PvP": {
+   "faccion": "Horde",
+   "resumen": {
+    "ambas": 2,
+    "neutral": 1,
+    "faccion": 1,
+    "parecido": 0
+   },
+   "items": [
+    {
+     "id": 4306,
+     "nombre": null,
+     "faccion": {
+      "dias": 2,
+      "ultimoDia": 2525,
+      "ultimo": 100,
+      "mediana": 100,
+      "minimo": 100,
+      "oferta": 38,
+      "vecesVisto": 2
+     },
+     "neutral": {
+      "dias": 2,
+      "ultimoDia": 2525,
+      "ultimo": 140,
+      "mediana": 140,
+      "minimo": 140,
+      "oferta": 6,
+      "vecesVisto": 2
+     },
+     "veredicto": "neutral",
+     "firme": true,
+     "netoFaccion": 95,
+     "netoNeutral": 119,
+     "ventaja": 0.253,
+     "precioEmpateNeutral": 112
+    },
+    {
+     "id": 2589,
+     "nombre": null,
+     "faccion": {
+      "dias": 2,
+      "ultimoDia": 2525,
+      "ultimo": 50,
+      "mediana": 50,
+      "minimo": 50,
+      "oferta": 190,
+      "vecesVisto": 2
+     },
+     "neutral": {
+      "dias": 2,
+      "ultimoDia": 2525,
+      "ultimo": 52,
+      "mediana": 52,
+      "minimo": 52,
+      "oferta": 28,
+      "vecesVisto": 2
+     },
+     "veredicto": "faccion",
+     "firme": true,
+     "netoFaccion": 47,
+     "netoNeutral": 44,
+     "ventaja": -0.064,
+     "precioEmpateNeutral": 56
+    },
+    {
+     "id": 8831,
+     "nombre": null,
+     "faccion": null,
+     "neutral": {
+      "dias": 1,
+      "ultimoDia": 2525,
+      "ultimo": 500,
+      "mediana": 500,
+      "minimo": 500,
+      "oferta": 3,
+      "vecesVisto": 1
+     },
+     "veredicto": "falta-faccion",
+     "firme": false,
+     "netoFaccion": null,
+     "netoNeutral": 425,
+     "ventaja": null,
+     "precioEmpateNeutral": null
+    }
+   ]
+  }
+ },
+ "escritoEn": "2026-12-01T12:00:00.000Z"
+}

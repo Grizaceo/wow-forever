@@ -1835,6 +1835,130 @@ def cmd_farmeo_ranking(D, a, out):
     return 0
 
 
+# ---------------------------------------------------------------- casas (facción / neutral)
+# La página Mercado escribe casas-agente.json con los precios que el addon WoWForeverBridge
+# (1.4.0+) vio en cada casa de subastas: la de tu facción y la neutral (Bahía del Botín,
+# Gadgetzan, Vista Eterna). Auctionator las mezcla en una sola clave. Valores en cobre.
+ARCHIVO_CASAS = "casas-agente.json"
+
+VEREDICTO_CASAS = {
+    "neutral": "vende en la neutral",
+    "faccion": "vende en tu facción",
+    "parecido": "da casi igual",
+    "falta-neutral": "falta mirarlo en la neutral",
+    "falta-faccion": "falta mirarlo en tu facción",
+    "sin-ofertas-neutral": "nadie lo vende en la neutral (escaneo completo)",
+    "sin-ofertas-faccion": "nadie lo vende en tu facción (escaneo completo)",
+    "sin-datos": "sin datos",
+}
+CASA_TXT = {"Neutral": "neutral", "Horde": "Horda", "Alliance": "Alianza"}
+
+
+def rutas_casas():
+    rel = Path("Hermes") / "plugin-files" / "data" / "wow-hunter-guide" / ARCHIVO_CASAS
+    out = []
+    if os.environ.get("WOW_FOREVER_CASAS"):
+        out.append(Path(os.environ["WOW_FOREVER_CASAS"]).expanduser())
+    out.append(Path.home() / ".config" / rel)
+    if os.environ.get("APPDATA"):
+        out.append(Path(os.environ["APPDATA"]) / rel)
+    out.append(Path.home() / "Library" / "Application Support" / rel)
+    return out
+
+
+def cargar_casas(archivo=None):
+    candidatos = [Path(archivo).expanduser()] if archivo else rutas_casas()
+    for c in candidatos:
+        if c.is_file():
+            try:
+                d = json.loads(c.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                raise ErrorConsulta(f"no se pudo leer {c}: {e}")
+            if not isinstance(d, dict) or d.get("v") != 1 or not isinstance(d.get("grupos"), dict):
+                raise ErrorConsulta(f"{c} no es un contexto de casas v1")
+            return d
+    raise ErrorConsulta("no hay precios por casa. Instala el addon WoWForeverBridge 1.4.0 o más nuevo, busca o escanea "
+                        "en la casa de tu facción y en una neutral, haz /reload y abre Hermes Desktop → WoW Forever → "
+                        "Mercado para que el plugin escriba " + ARCHIVO_CASAS + ". Buscado en: "
+                        + ", ".join(str(c) for c in candidatos))
+
+
+def lado_txt(lado):
+    if not lado:
+        return "—"
+    return f"{dinero(lado.get('mediana'))} ({lado.get('dias')} d, {lado.get('oferta')} u)"
+
+
+def cmd_casas(D, a, out):
+    d = cargar_casas(a.archivo)
+    grupos = d["grupos"]
+    if not grupos:
+        out("SIN DATOS: el addon todavía no anotó precios por casa. Busca o escanea en las dos casas y haz /reload.")
+        return 0
+    g = a.grupo or (d.get("ultimaCasa") or {}).get("grupo")
+    if g not in grupos:
+        if a.grupo:
+            raise ErrorConsulta(f"no hay datos del grupo {a.grupo} (hay: {', '.join(sorted(grupos))})")
+        g = sorted(grupos)[0]
+    datos = grupos[g]
+    fac = datos.get("faccion")
+    com = d.get("comision") or {}
+    out(f"[precios por casa] grupo {g} · tu facción: {CASA_TXT.get(fac, fac or '?')} · ventana {d.get('ventanaDias')} días · "
+        f"comisión {com.get('faccionBps', 0) / 100:g}% facción, {com.get('neutralBps', 0) / 100:g}% neutral"
+        + (" [SUPUESTO de Classic: el juego no la informa; editable en Mercado]" if com.get("supuesta") else ""))
+    u = d.get("ultimaCasa") or {}
+    if u:
+        out(f"Última casa abierta: {CASA_TXT.get(u.get('casa'), 'sin identificar')} (método {u.get('metodo')}"
+            + (f", subastador {u.get('npc')}" if u.get("npc") else "") + ")")
+    items = datos.get("items") or []
+    if a.texto:
+        q = a.texto.strip()
+        elegidos = [it for it in items if q.isdigit() and str(it.get("id")) == q]
+        if not elegidos and not q.isdigit():
+            puntuados = []
+            for it in items:
+                f = item_fila(D, str(it.get("id"))) or []
+                nv = coincide(q, *(x for x in f[:2] if x)) if f else None
+                if nv is not None:
+                    puntuados.append((nv, it.get("id"), it))
+            elegidos = [x[2] for x in sorted(puntuados, key=lambda x: (x[0], x[1]))]
+        if not elegidos:
+            out(f"«{q}» no se vio en ninguna casa en los últimos {d.get('ventanaDias')} días. Búscalo en tu facción y en una neutral.")
+            return 0
+        for it in elegidos[: a.max]:
+            out(f"- [{it['id']}] {item_nombre(D, str(it['id']), a.lang)}: {VEREDICTO_CASAS.get(it.get('veredicto'), it.get('veredicto'))}"
+                + (" (indicio: pocos días)" if it.get("ventaja") is not None and not it.get("firme") else ""))
+            out(f"    {CASA_TXT.get(fac, 'facción')}: mínimo típico {lado_txt(it.get('faccion'))} → neto {dinero(it.get('netoFaccion'))}")
+            out(f"    neutral: mínimo típico {lado_txt(it.get('neutral'))} → neto {dinero(it.get('netoNeutral'))}")
+            if it.get("ventaja") is not None:
+                out(f"    diferencia de neto en la neutral: {it['ventaja'] * 100:+.0f}% · la neutral empata con tu facción "
+                    f"a partir de {dinero(it.get('precioEmpateNeutral'))}")
+        return 0
+    filas = items if a.todos else [it for it in items if it.get("faccion") and it.get("neutral")]
+    r = datos.get("resumen") or {}
+    out(f"{r.get('ambas', 0)} ítem(s) vistos en las dos casas: conviene la neutral en {r.get('neutral', 0)}, tu facción en "
+        f"{r.get('faccion', 0)}, da casi igual en {r.get('parecido', 0)} (±{d.get('umbralParecido', 0.05) * 100:g}% de neto).")
+    if not filas:
+        out("Ningún ítem visto en las dos casas todavía (usa --todos para ver los vistos en una sola).")
+        return 0
+    out(f"{'Ítem':<34}{'Facción':>14}{'Neutral':>14}{'Neto F':>12}{'Neto N':>12}  Conviene")
+    for it in filas[: a.max]:
+        nm = item_nombre(D, str(it["id"]), a.lang)[:33]
+        f, n = it.get("faccion") or {}, it.get("neutral") or {}
+        v = VEREDICTO_CASAS.get(it.get("veredicto"), it.get("veredicto"))
+        if it.get("ventaja") is not None and it.get("veredicto") in ("neutral", "faccion"):
+            v += f" ({it['ventaja'] * 100:+.0f}%)"
+        if it.get("ventaja") is not None and not it.get("firme"):
+            v += " · indicio"
+        out(f"{nm:<34}{dinero(f.get('mediana')) if f else '—':>14}{dinero(n.get('mediana')) if n else '—':>14}"
+            f"{dinero(it.get('netoFaccion')) if it.get('netoFaccion') is not None else '—':>12}"
+            f"{dinero(it.get('netoNeutral')) if it.get('netoNeutral') is not None else '—':>12}  {v}")
+    out("Mínimo típico = mediana del precio mínimo diario que el addon vio en esa casa; neto = menos la comisión. "
+        "El depósito no se cuenta (se devuelve al vender; en la neutral es mayor y se pierde si expira). "
+        "Un precio publicado no garantiza la venta.")
+    return 0
+
+
 def parser():
     p = argparse.ArgumentParser(prog="consultar.py", description=__doc__.split("\n\n")[0])
     p.add_argument("--datos", help="carpeta data/ (por defecto, la del plugin instalado)")
@@ -1895,6 +2019,11 @@ def parser():
                    help="mediana de mínimos y tendencia por mitades en vez de media/extremos (H11)")
     s.add_argument("--saturacion", type=float, default=None, metavar="F",
                    help="supuesto explícito 0<F<=1 de tasa de venta; sin él NO se asume (H12)")
+    s = orden("casas", cmd_casas, "¿vender en tu facción o en la neutral? precios por casa del addon WoWForeverBridge")
+    s.add_argument("texto", nargs="?", help="ítem por id o nombre (sin él, la lista)")
+    s.add_argument("--grupo", help="grupo de casas (p. ej. PvP); por defecto el de la última casa abierta")
+    s.add_argument("--todos", action="store_true", help="incluye ítems vistos en una sola casa")
+    s.add_argument("--archivo", help=f"{ARCHIVO_CASAS} (por defecto, la carpeta de datos del plugin en Hermes Desktop)")
     for nombre_, fn, ayuda in (
             ("farmeo-sesiones", cmd_farmeo_sesiones, "sesiones de farmeo medidas con WoWForeverFarm (predicho vs real)"),
             ("farmeo-sesion", cmd_farmeo_sesion, "detalle de una sesión de farmeo (id o 1 = la última)"),

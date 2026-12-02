@@ -46,20 +46,20 @@ var require_market_identity = __commonJS({
       var PROV_KEYS = ["method", "confidence", "scope", "verifiedAt"];
       var SCOPE_KEYS = ["observationKind", "fromDay", "toDay", "sourceLabel"];
       var METHODS = ["unknown", "legacy-import", "separate-source-observation"];
-      function isObj(v) {
+      function isObj2(v) {
         return v !== null && typeof v === "object" && !Array.isArray(v);
       }
       function hasOnly(o, keys) {
-        if (!isObj(o)) return false;
+        if (!isObj2(o)) return false;
         var ks = Object.keys(o);
         for (var i = 0; i < ks.length; i++) if (keys.indexOf(ks[i]) < 0) return false;
         return true;
       }
-      function isInt2(v) {
+      function isInt3(v) {
         return typeof v === "number" && Number.isSafeInteger(v);
       }
       function isDay(v) {
-        return v === null || isInt2(v) && v >= 0 && v <= 1e5;
+        return v === null || isInt3(v) && v >= 0 && v <= 1e5;
       }
       function isIso(v) {
         return typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v));
@@ -91,7 +91,7 @@ var require_market_identity = __commonJS({
         };
       }
       function accreditedIdentity(meta) {
-        var m = isObj(meta) ? meta : {};
+        var m = isObj2(meta) ? meta : {};
         var id = {
           game: m.game,
           region: m.region,
@@ -242,14 +242,14 @@ var require_market_history = __commonJS({
       var MAX_ENTRIES2 = 4e5;
       var TREND_MIN_DAYS = 4;
       var TREND_EPS = 0.05;
-      function isInt2(v) {
+      function isInt3(v) {
         return typeof v === "number" && Number.isSafeInteger(v);
       }
       function posInt(v) {
-        return isInt2(v) && v > 0;
+        return isInt3(v) && v > 0;
       }
       function nonNegInt(v) {
-        return isInt2(v) && v >= 0;
+        return isInt3(v) && v >= 0;
       }
       function shortText(s, max) {
         return typeof s === "string" && s.length > 0 && s.length <= max;
@@ -270,7 +270,7 @@ var require_market_history = __commonJS({
         var list = Array.isArray(history) ? history : [];
         for (var i = 0; i < list.length; i++) {
           var h = list[i];
-          if (h && isInt2(h.day) && posInt(h.low)) out.push(entryToRow(h));
+          if (h && isInt3(h.day) && posInt(h.low)) out.push(entryToRow(h));
         }
         return out;
       }
@@ -385,7 +385,7 @@ var require_market_history = __commonJS({
         for (var i = 0; i < list.length; i++) {
           var h = list[i];
           var e = Array.isArray(h) ? rowToEntry(h) : h;
-          if (e && isInt2(e.day) && posInt(e.low)) entries.push(e);
+          if (e && isInt3(e.day) && posInt(e.low)) entries.push(e);
         }
         entries.sort(function(a, b) {
           return a.day - b.day;
@@ -460,7 +460,7 @@ var require_market_history = __commonJS({
       }
       function validRow(r) {
         if (!Array.isArray(r) || r.length < 2 || r.length > 4) return false;
-        if (!isInt2(r[0]) || r[0] < DAY_MIN || r[0] > DAY_MAX2) return false;
+        if (!isInt3(r[0]) || r[0] < DAY_MIN || r[0] > DAY_MAX2) return false;
         if (!posInt(r[1])) return false;
         if (r.length === 2) return true;
         if (r.length === 3) {
@@ -731,7 +731,7 @@ var require_market_history = __commonJS({
           if (!exactKeys(scope, ["identity", "confirmation", "realms"])) return false;
           if (!Identity.validateIdentity(scope.identity).ok || Identity.identityKey(scope.identity) !== k) return false;
           var c = scope.confirmation;
-          if (c !== null && !(exactKeys(c, ["cutoffDay", "verified"]) && isInt2(c.cutoffDay) && c.cutoffDay >= DAY_MIN && c.cutoffDay <= DAY_MAX2 && c.verified === true)) return false;
+          if (c !== null && !(exactKeys(c, ["cutoffDay", "verified"]) && isInt3(c.cutoffDay) && c.cutoffDay >= DAY_MIN && c.cutoffDay <= DAY_MAX2 && c.verified === true)) return false;
           if (!plainObject(scope.realms)) return false;
           if (!validStore({ v: SCHEMA, realms: scope.realms })) return false;
           var rnames = Object.keys(scope.realms);
@@ -783,13 +783,13 @@ var require_market_history = __commonJS({
       }
       function cutoffOf(snapshot, identity) {
         if (!Identity.validateIdentity(identity).ok || identity.provenance.confidence !== "verified") return null;
-        var day = snapshot && snapshot.observation && isInt2(snapshot.observation.toDay) ? snapshot.observation.toDay : null;
+        var day = snapshot && snapshot.observation && isInt3(snapshot.observation.toDay) ? snapshot.observation.toDay : null;
         if (day === null) {
           day = 0;
           var realms = snapshot && Array.isArray(snapshot.realms) ? snapshot.realms : [];
           for (var i = 0; i < realms.length; i++) {
             var items = Array.isArray(realms[i].items) ? realms[i].items : [];
-            for (var j = 0; j < items.length; j++) if (isInt2(items[j].observedDay) && items[j].observedDay > day) day = items[j].observedDay;
+            for (var j = 0; j < items.length; j++) if (isInt3(items[j].observedDay) && items[j].observedDay > day) day = items[j].observedDay;
           }
         }
         return day > 0 ? { cutoffDay: day, verified: true } : null;
@@ -15181,7 +15181,7 @@ var require_market = __commonJS({
       "use strict";
       function HunterMarketFactory() {
         "use strict";
-        var MAX_BYTES3 = 8 * 1024 * 1024;
+        var MAX_BYTES4 = 8 * 1024 * 1024;
         var DEPTH_LIMIT = 32;
         var ENTRIES_LIMIT = 12e5;
         var DAY_MIN = 0;
@@ -15239,16 +15239,16 @@ var require_market = __commonJS({
               out += String.fromCharCode(b0);
               continue;
             }
-            var cp5;
+            var cp6;
             var extra;
             if (b0 >= 194 && b0 <= 223) {
-              cp5 = b0 & 31;
+              cp6 = b0 & 31;
               extra = 1;
             } else if (b0 >= 224 && b0 <= 239) {
-              cp5 = b0 & 15;
+              cp6 = b0 & 15;
               extra = 2;
             } else if (b0 >= 240 && b0 <= 244) {
-              cp5 = b0 & 7;
+              cp6 = b0 & 7;
               extra = 3;
             } else {
               out += "�";
@@ -15265,18 +15265,18 @@ var require_market = __commonJS({
                 ok = false;
                 break;
               }
-              cp5 = cp5 << 6 | bx & 63;
+              cp6 = cp6 << 6 | bx & 63;
               i++;
             }
             if (!ok) {
               out += "�";
               continue;
             }
-            if (cp5 > 65535) {
-              cp5 -= 65536;
-              out += String.fromCharCode(55296 + (cp5 >> 10), 56320 + (cp5 & 1023));
+            if (cp6 > 65535) {
+              cp6 -= 65536;
+              out += String.fromCharCode(55296 + (cp6 >> 10), 56320 + (cp6 & 1023));
             } else {
-              out += String.fromCharCode(cp5);
+              out += String.fromCharCode(cp6);
             }
           }
           return out;
@@ -15803,7 +15803,7 @@ var require_market = __commonJS({
         }
         function parseAuctionator(input) {
           var bytes = toBytes(input);
-          if (bytes.length > MAX_BYTES3) fail2("input exceeds maximum size");
+          if (bytes.length > MAX_BYTES4) fail2("input exceeds maximum size");
           var warnings = [];
           var snapshot = {
             schemaVersion: 1,
@@ -15866,7 +15866,7 @@ var require_market = __commonJS({
           return snapshot;
         }
         function parseSavedVariables(bytes, globalName) {
-          if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > MAX_BYTES3) fail2("invalid input size");
+          if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > MAX_BYTES4) fail2("invalid input size");
           var globals = new LuaReader(bytes).globals(), seen = /* @__PURE__ */ new Set(), selected;
           for (var i = 0; i < globals.length; i++) {
             var g = globals[i];
@@ -15888,7 +15888,7 @@ var require_market = __commonJS({
           }
           return plain(selected);
         }
-        return { parseAuctionator, parseSavedVariables, MAX_BYTES: MAX_BYTES3 };
+        return { parseAuctionator, parseSavedVariables, MAX_BYTES: MAX_BYTES4 };
       }
       var HunterMarket6 = HunterMarketFactory();
       HunterMarket6.workerSource = "(function(){'use strict';var M=(" + HunterMarketFactory.toString() + ")();self.onmessage=function(ev){var out;try{var data=ev&&ev.data;var bytes;if(typeof ArrayBuff\
@@ -16028,13 +16028,13 @@ var require_market_deals = __commonJS({
             trend: tendencia
           }
         };
-        var pct4 = Math.round(Math.abs(discount) * 100);
+        var pct5 = Math.round(Math.abs(discount) * 100);
         if (discount >= offerPct - EPS) {
           out.kind = "oferta";
-          out.reasons.push("Precio actual " + pct4 + "% bajo la mediana histórica (approx).");
+          out.reasons.push("Precio actual " + pct5 + "% bajo la mediana histórica (approx).");
         } else if (discount <= -overPct + EPS) {
           out.kind = "sobreprecio";
-          out.reasons.push("Precio actual " + pct4 + "% sobre la mediana histórica (approx).");
+          out.reasons.push("Precio actual " + pct5 + "% sobre la mediana histórica (approx).");
         } else {
           out.reasons.push("Precio cercano a la mediana histórica (approx).");
         }
@@ -16787,14 +16787,14 @@ ah", chance: s[2] / 100, avgCount: (s[3] + s[4]) / 2, objKind: o[1], origin: "cm
         const hit = sess.vendorCache.get(key);
         if (hit) return hit;
         const out = /* @__PURE__ */ new Map();
-        const addEnt = (id, isObj) => {
+        const addEnt = (id, isObj2) => {
           const per = /* @__PURE__ */ new Map();
-          for (const iid of (isObj ? IX.objItems[id] : IX.mobItems[id]) || []) {
+          for (const iid of (isObj2 ? IX.objItems[id] : IX.mobItems[id]) || []) {
             if (sess.scan.has(iid)) continue;
             const sell = IX.items[iid]?.[9] || 0;
             if (sell <= 0) continue;
             for (const s of normSources(iid)) {
-              const ok = isObj ? s.kind === "object" && s.id === id && s.zoneKey === zk : s.id === id && s.zoneKey === zk && (s.kind === "mob" || s.kind === "skin" || s.kind === "pick");
+              const ok = isObj2 ? s.kind === "object" && s.id === id && s.zoneKey === zk : s.id === id && s.zoneKey === zk && (s.kind === "mob" || s.kind === "skin" || s.kind === "pick");
               if (!ok || !eligible(s, profile, settings).ok) continue;
               const ev2 = s.chance * (s.avgCount || 1) * sell;
               if (ev2 <= 0) continue;
@@ -16807,7 +16807,7 @@ ah", chance: s[2] / 100, avgCount: (s[3] + s[4]) / 2, objKind: o[1], origin: "cm
             ev += p.ev;
             gph += p.gph;
           }
-          if (ev > 0) out.set(`${isObj ? "object" : "mob"}:${id}`, { ev, gph });
+          if (ev > 0) out.set(`${isObj2 ? "object" : "mob"}:${id}`, { ev, gph });
         };
         for (const mid of IX.byZoneM[zk] || []) addEnt(mid, false);
         for (const oid of IX.byZoneO[zk] || []) addEnt(oid, true);
@@ -16823,20 +16823,20 @@ ah", chance: s[2] / 100, avgCount: (s[3] + s[4]) / 2, objKind: o[1], origin: "cm
         if (hit != null) return hit;
         const wantObj = kind === "herb" ? "herb" : kind === "mine" ? "ore" : null;
         const vals = [], itemVal = /* @__PURE__ */ new Map();
-        const addEnt = (id, isObj) => {
-          if (isObj && mySkill != null && (ENV.HunterDropData?.objSkill?.[id] || 0) > mySkill) return;
+        const addEnt = (id, isObj2) => {
+          if (isObj2 && mySkill != null && (ENV.HunterDropData?.objSkill?.[id] || 0) > mySkill) return;
           const per = /* @__PURE__ */ new Map();
           let anySrc = null;
-          for (const iid of (isObj ? IX.objItems[id] : IX.mobItems[id]) || []) {
+          for (const iid of (isObj2 ? IX.objItems[id] : IX.mobItems[id]) || []) {
             const dd = IX.items[iid], sell = dd?.[9] || 0;
             if (sell <= 0) continue;
-            if (!(isObj && mySkill != null) && (dd?.[6] || 0) > level + 10) continue;
+            if (!(isObj2 && mySkill != null) && (dd?.[6] || 0) > level + 10) continue;
             const it = sess.scan.get(iid), rp = it ? refPrice(it) : null;
             const ah = rp ? rp.ahNet : 0;
             const unit = Math.max(ah, sell);
             if (unit <= 0) continue;
             for (const s of normSources(iid)) {
-              const okProf = isObj ? s.kind === "object" && s.objKind === wantObj : s.kind === "skin";
+              const okProf = isObj2 ? s.kind === "object" && s.objKind === wantObj : s.kind === "skin";
               if (!okProf || s.id !== id || s.zoneKey !== zk) continue;
               if (!eligible(s, profile, settings).ok) continue;
               const ch = s.chance * (s.avgCount || 1);
@@ -17669,7 +17669,7 @@ var require_farm_plan = __commonJS({
       }
       return api;
     }
-    var isInt2 = Number.isSafeInteger;
+    var isInt3 = Number.isSafeInteger;
     function index() {
       if (IDX) return IDX;
       if (!D2 || D2.schemaVersion !== 2) {
@@ -17706,15 +17706,15 @@ var require_farm_plan = __commonJS({
       const win = opt.windowDays || PARAMS.windowDays;
       const out = /* @__PURE__ */ new Map();
       for (const it of items || []) {
-        if (!it || !isInt2(it.itemId) || it.itemId <= 0) continue;
-        const end = isInt2(it.observedDay) ? it.observedDay : null;
+        if (!it || !isInt3(it.itemId) || it.itemId <= 0) continue;
+        const end = isInt3(it.observedDay) ? it.observedDay : null;
         const lows = [], avs = [];
         for (const h of Array.isArray(it.history) ? it.history : []) {
-          if (!h || !isInt2(h.day) || end != null && (h.day > end || h.day <= end - win)) continue;
-          if (isInt2(h.low) && h.low > 0) lows.push(h.low);
-          if (isInt2(h.available) && h.available >= 0) avs.push(h.available);
+          if (!h || !isInt3(h.day) || end != null && (h.day > end || h.day <= end - win)) continue;
+          if (isInt3(h.low) && h.low > 0) lows.push(h.low);
+          if (isInt3(h.available) && h.available >= 0) avs.push(h.available);
         }
-        if (!lows.length && isInt2(it.unitPriceCopper) && it.unitPriceCopper > 0) lows.push(it.unitPriceCopper);
+        if (!lows.length && isInt3(it.unitPriceCopper) && it.unitPriceCopper > 0) lows.push(it.unitPriceCopper);
         if (!lows.length) continue;
         const q = (a, p) => {
           const s = [...a].sort((x, y) => x - y);
@@ -17731,7 +17731,7 @@ var require_farm_plan = __commonJS({
           avail,
           thin: avail != null && avail <= THIN_MAX_AVAIL,
           // Último mínimo publicado: solo para explicar (no entra al valor, que usa la mediana).
-          last: isInt2(it.unitPriceCopper) && it.unitPriceCopper > 0 ? it.unitPriceCopper : null
+          last: isInt3(it.unitPriceCopper) && it.unitPriceCopper > 0 ? it.unitPriceCopper : null
         };
         if (!prev || rec.days > prev.days) out.set(it.itemId, rec);
       }
@@ -18201,21 +18201,21 @@ var require_market_source = __commonJS({
       var Identity = typeof module === "object" && module && module.exports ? require_market_identity() : typeof globalThis !== "undefined" && globalThis.HunterIdentity || typeof self !== "undefined" &&
       self.HunterIdentity;
       var SCHEMA = "wow-forever/separate-source-observations/v1";
-      var MAX_BYTES3 = 8 * 1024 * 1024;
+      var MAX_BYTES4 = 8 * 1024 * 1024;
       var EPOCH2 = Date.UTC(2020, 0, 1);
       var DAY_MS4 = 864e5;
       var MAX_WINDOW = 31;
       var MAX_REALMS = 100;
       var MAX_ITEMS = 1e5;
       var MAX_KEY = 300;
-      function isObj(v) {
+      function isObj2(v) {
         return v !== null && typeof v === "object" && !Array.isArray(v);
       }
-      function isInt2(v) {
+      function isInt3(v) {
         return typeof v === "number" && Number.isSafeInteger(v);
       }
       function isDay(v) {
-        return isInt2(v) && v >= 0 && v <= 1e5;
+        return isInt3(v) && v >= 0 && v <= 1e5;
       }
       function isIso(v) {
         return typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v));
@@ -18230,8 +18230,8 @@ var require_market_source = __commonJS({
         return Object.prototype.hasOwnProperty.call(o, k);
       }
       function validObservationInput(v) {
-        if (!isObj(v) || v.schema !== SCHEMA) return false;
-        if (!isObj(v.identity) || !isObj(v.observation) || !Array.isArray(v.items) && !Array.isArray(v.realms)) return false;
+        if (!isObj2(v) || v.schema !== SCHEMA) return false;
+        if (!isObj2(v.identity) || !isObj2(v.observation) || !Array.isArray(v.items) && !Array.isArray(v.realms)) return false;
         var obs = v.observation;
         if (!own(obs, "scope") || obs.scope !== "fresh-scan") return false;
         if (!isDay(obs.fromDay) || !isDay(obs.toDay) || obs.toDay < obs.fromDay) return false;
@@ -18259,20 +18259,20 @@ var require_market_source = __commonJS({
         var total = 0;
         for (var r = 0; r < realms.length; r++) {
           var realm = realms[r];
-          if (!isObj(realm) || !key(realm.realm) || !Array.isArray(realm.items)) return false;
+          if (!isObj2(realm) || !key(realm.realm) || !Array.isArray(realm.items)) return false;
           var seen = /* @__PURE__ */ Object.create(null);
           for (var i = 0; i < realm.items.length; i++) {
             var it = realm.items[i];
-            if (!isObj(it) || !key(it.sourceKey)) return false;
+            if (!isObj2(it) || !key(it.sourceKey)) return false;
             if (seen[it.sourceKey] !== void 0) return false;
             seen[it.sourceKey] = true;
             total++;
             if (total > MAX_ITEMS) return false;
-            if (!(isInt2(it.unitPriceCopper) && it.unitPriceCopper > 0)) return false;
+            if (!(isInt3(it.unitPriceCopper) && it.unitPriceCopper > 0)) return false;
             if (!isDay(it.observedDay) || it.observedDay < obs.fromDay || it.observedDay > obs.toDay) return false;
-            if (it.available !== null && it.available !== void 0 && !(isInt2(it.available) && it.available >= 0)) return false;
+            if (it.available !== null && it.available !== void 0 && !(isInt3(it.available) && it.available >= 0)) return false;
             if (it.itemId !== null && it.itemId !== void 0) {
-              if (!isInt2(it.itemId) || it.itemId <= 0) return false;
+              if (!isInt3(it.itemId) || it.itemId <= 0) return false;
               if (!/^[0-9]+$/.test(it.sourceKey) || Number(it.sourceKey) !== it.itemId) return false;
             }
           }
@@ -18291,7 +18291,7 @@ var require_market_source = __commonJS({
       function parseSeparateSourceObservations(input, adapterVerified) {
         if (adapterVerified !== true) throw new Error("No hay adaptador verificado que acredite esta fuente aislada");
         var bytes = toBytes(input);
-        if (!bytes.length || bytes.length > MAX_BYTES3) throw new Error("entrada fuera de tamaño");
+        if (!bytes.length || bytes.length > MAX_BYTES4) throw new Error("entrada fuera de tamaño");
         var asText = new TextDecoder().decode(bytes);
         if (asText.indexOf("AUCTIONATOR_PRICE_DATABASE") >= 0) throw new Error("export crudo de Auctionator no es fuente aislada");
         var doc;
@@ -18349,7 +18349,7 @@ var require_market_source = __commonJS({
       }
       var api = {
         SCHEMA,
-        MAX_BYTES: MAX_BYTES3,
+        MAX_BYTES: MAX_BYTES4,
         validObservationInput,
         parseSeparateSourceObservations
       };
@@ -18368,10 +18368,10 @@ var require_market_compare = __commonJS({
       var Identity = typeof module === "object" && module && module.exports ? require_market_identity() : typeof globalThis !== "undefined" && globalThis.HunterIdentity || typeof self !== "undefined" &&
       self.HunterIdentity;
       var MAX_KEY = 300;
-      function isObj(v) {
+      function isObj2(v) {
         return v !== null && typeof v === "object" && !Array.isArray(v);
       }
-      function isInt2(v) {
+      function isInt3(v) {
         return typeof v === "number" && Number.isSafeInteger(v);
       }
       function validKey(v) {
@@ -18381,14 +18381,14 @@ var require_market_compare = __commonJS({
         return { status: "blocked", reasons, rows: [], coverage: {}, liquidityClaim: null, asOfDay: null, freshDays: null };
       }
       function commissionFor(options, channel, alternate) {
-        var map = options && isObj(options.commission) ? options.commission : {};
+        var map = options && isObj2(options.commission) ? options.commission : {};
         var c = alternate || (typeof channel === "string" ? map[channel] : null);
-        if (!isObj(c) || !isInt2(c.rateBps) || c.rateBps < 0 || c.rateBps > 1e4) {
+        if (!isObj2(c) || !isInt3(c.rateBps) || c.rateBps < 0 || c.rateBps > 1e4) {
           return { present: false, verified: false, rateBps: null, sourceLabel: null, asOfDay: null };
         }
         return {
           present: true,
-          verified: c.verified === true && validKey(String(c.sourceLabel || "")) && isInt2(c.asOfDay) && c.asOfDay >= 0 && c.asOfDay <= options.todayDay,
+          verified: c.verified === true && validKey(String(c.sourceLabel || "")) && isInt3(c.asOfDay) && c.asOfDay >= 0 && c.asOfDay <= options.todayDay,
           rateBps: c.rateBps,
           sourceLabel: c.sourceLabel || null,
           asOfDay: c.asOfDay || null
@@ -18409,9 +18409,9 @@ var require_market_compare = __commonJS({
         var itemRows = 0, scannedRows = 0;
         for (var i = 0; i < pool.rows.length; i++) {
           var c = pool.rows[i].coverage;
-          if (isObj(c)) {
-            itemRows += isInt2(c.itemRows) ? c.itemRows : 0;
-            scannedRows += isInt2(c.scannedRows) ? c.scannedRows : 0;
+          if (isObj2(c)) {
+            itemRows += isInt3(c.itemRows) ? c.itemRows : 0;
+            scannedRows += isInt3(c.scannedRows) ? c.scannedRows : 0;
           }
         }
         return {
@@ -18423,15 +18423,15 @@ var require_market_compare = __commonJS({
         };
       }
       function compare(pools, options) {
-        var opt = isObj(options) ? options : {};
-        var todayDay = isInt2(opt.todayDay) ? opt.todayDay : null;
-        var freshDays = isInt2(opt.freshDays) && opt.freshDays >= 0 ? opt.freshDays : 3;
+        var opt = isObj2(options) ? options : {};
+        var todayDay = isInt3(opt.todayDay) ? opt.todayDay : null;
+        var freshDays = isInt3(opt.freshDays) && opt.freshDays >= 0 ? opt.freshDays : 3;
         var skewMax = typeof opt.skewMax === "number" && opt.skewMax >= 0 ? opt.skewMax : 5;
         if (todayDay === null) return blocked(["missing-today"]);
         if (!Array.isArray(pools) || pools.length < 1 || pools.length > 2) return blocked(["pool-count"]);
         for (var p = 0; p < pools.length; p++) {
           var pool = pools[p];
-          if (!isObj(pool) || !Identity.validateIdentity(pool.identity).ok || !Array.isArray(pool.rows)) {
+          if (!isObj2(pool) || !Identity.validateIdentity(pool.identity).ok || !Array.isArray(pool.rows)) {
             return blocked(["invalid-pool"]);
           }
         }
@@ -18446,13 +18446,13 @@ var require_market_compare = __commonJS({
           var seenKeys = /* @__PURE__ */ Object.create(null);
           for (var i = 0; i < pools[q].rows.length; i++) {
             var r = pools[q].rows[i];
-            if (!isObj(r) || !validKey(r.sourceKey)) return blocked(["invalid-sourceKey"]);
+            if (!isObj2(r) || !validKey(r.sourceKey)) return blocked(["invalid-sourceKey"]);
             if (seenKeys[r.sourceKey]) return blocked(["duplicate-sourceKey"]);
             seenKeys[r.sourceKey] = true;
-            if (!isInt2(r.unitPriceCopper) || r.unitPriceCopper <= 0) return blocked(["invalid-price"]);
-            if (!isInt2(r.observedDay) || r.observedDay > todayDay) return blocked(["future-observation"]);
+            if (!isInt3(r.unitPriceCopper) || r.unitPriceCopper <= 0) return blocked(["invalid-price"]);
+            if (!isInt3(r.observedDay) || r.observedDay > todayDay) return blocked(["future-observation"]);
             if (r.itemId !== null && r.itemId !== void 0) {
-              if (!isInt2(r.itemId) || r.itemId <= 0) return blocked(["invalid-itemId"]);
+              if (!isInt3(r.itemId) || r.itemId <= 0) return blocked(["invalid-itemId"]);
               if (!/^[0-9]+$/.test(r.sourceKey) || Number(r.sourceKey) !== r.itemId) return blocked(["variant-promotion"]);
             }
           }
@@ -18512,7 +18512,7 @@ var require_market_compare = __commonJS({
           };
           if (pools.length === 1) {
             var alt = pools[0].alternateChannel;
-            if (isObj(alt) && isObj(alt.commission)) {
+            if (isObj2(alt) && isObj2(alt.commission)) {
               var altNet = netOf(ra.unitPriceCopper, commissionFor(opt, alt.channel, alt.commission));
               row.channels = [
                 { channel: pools[0].identity.postingChannel, grossCopper: ra.unitPriceCopper, netCopper: sideA.netCopper, commission: sideA.commission },
@@ -18664,9 +18664,9 @@ function textParts(body) {
   const parts = [];
   let start = 0, bytes = 0, i = 0;
   while (i < body.length) {
-    const cp5 = body.codePointAt(i);
-    const units = cp5 > 65535 ? 2 : 1;
-    const w = cp5 <= 127 ? 1 : cp5 <= 2047 ? 2 : cp5 <= 65535 ? 3 : 4;
+    const cp6 = body.codePointAt(i);
+    const units = cp6 > 65535 ? 2 : 1;
+    const w = cp6 <= 127 ? 1 : cp6 <= 2047 ? 2 : cp6 <= 65535 ? 3 : 4;
     if (bytes + w > PART_BYTES) {
       parts.push(body.slice(start, i));
       start = i;
@@ -19044,8 +19044,8 @@ rket", "history"].every((k) => b.slots[s][k] === null || typeof b.slots[s][k] ==
 }
 
 // src/app.jsx
-import { Component, useCallback as useCallback3, useEffect as useEffect13, useId, useState as useState20 } from "react";
-import { Button as Button13, SegmentedControl as SegmentedControl7, Tabs, TabsList, TabsTrigger } from "@hermes/plugin-sdk";
+import { Component, useCallback as useCallback3, useEffect as useEffect14, useId, useState as useState21 } from "react";
+import { Button as Button14, SegmentedControl as SegmentedControl8, Tabs, TabsList, TabsTrigger } from "@hermes/plugin-sdk";
 
 // ../contracts/perfil-v1.json
 var perfil_v1_default = {
@@ -39559,8 +39559,8 @@ var EN = {
 };
 var TEXTOS = { es: ES, en: EN };
 function t(lang, clave, vars) {
-  const texto3 = (TEXTOS[lang] || EN)[clave] ?? EN[clave] ?? ES[clave] ?? clave;
-  return vars ? texto3.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : texto3;
+  const texto4 = (TEXTOS[lang] || EN)[clave] ?? EN[clave] ?? ES[clave] ?? clave;
+  return vars ? texto4.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : texto4;
 }
 function agregarTextos(es, en) {
   Object.assign(ES, es);
@@ -77095,10 +77095,10 @@ function geometriaGrafico(history, opciones = {}) {
   const linea2 = `M${coords2.join(" L")}`;
   const area = `${linea2} L${lastX},${y1} L${firstX},${y1} Z`;
   const med = medianaDe(lows);
-  const mediana2 = med > lo && med < hi ? f1(sy(med)) : null;
+  const mediana3 = med > lo && med < hi ? f1(sy(med)) : null;
   const fin = { x: f1(sx(dMax)), y: f1(sy(pts[n - 1].low)) };
   const actual = current != null && current >= lo && current <= hi && dMax > dMin ? { x: f1(sx(dMax)), y: f1(sy(current)) } : null;
-  const out = { W, H, x0, x1, y0, y1, area, linea: linea2, mediana: mediana2, fin, actual };
+  const out = { W, H, x0, x1, y0, y1, area, linea: linea2, mediana: mediana3, fin, actual };
   if (axes) {
     const paso = pasoLindo((hi - lo) / 4);
     const primero = Math.ceil(lo / paso) * paso;
@@ -77899,8 +77899,8 @@ import { useMemo, useRef, useState } from "react";
 import { Button, Checkbox, Input, host } from "@hermes/plugin-sdk";
 
 // src/davi-transporte.js
-async function enviarDavi({ host: host3, ctx, texto: texto3 }) {
-  const limpio = typeof texto3 === "string" ? texto3.trim() : "";
+async function enviarDavi({ host: host3, ctx, texto: texto4 }) {
+  const limpio = typeof texto4 === "string" ? texto4.trim() : "";
   if (!limpio) return { estado: "error", motivo: "texto-vacio" };
   let motivoInsert = null;
   const composer = host3 && host3.composer;
@@ -77963,12 +77963,12 @@ function PreguntarDavi({ ctx, lang, seccion, snapshot, preguntaInicial = "" }) {
   );
   const confirmar = async () => {
     if (busy.current || fase === "insertado") return;
-    const texto3 = textoVista.trim();
-    if (!texto3) return;
+    const texto4 = textoVista.trim();
+    if (!texto4) return;
     busy.current = true;
     setFase("enviando");
     setAviso(null);
-    const r = await enviarDavi({ host, ctx, texto: texto3 });
+    const r = await enviarDavi({ host, ctx, texto: texto4 });
     busy.current = false;
     if (r.estado === "insertado") {
       setFase("insertado");
@@ -78274,16 +78274,16 @@ function lineaClaveValor(linha) {
   const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(linha);
   return m ? { chave: m[1], valor: m[2] } : null;
 }
-function parsearSimc(texto3) {
+function parsearSimc(texto4) {
   const erros = [];
   const p = personagemVazio();
-  if (typeof texto3 !== "string" || !texto3.trim()) {
+  if (typeof texto4 !== "string" || !texto4.trim()) {
     return { ok: false, erros: ["vazio"], personagem: p };
   }
-  if (texto3.length > MAX_TEXTO) {
+  if (texto4.length > MAX_TEXTO) {
     return { ok: false, erros: ["grande"], personagem: p };
   }
-  const linhas = texto3.replace(/\r\n?/g, "\n").split("\n");
+  const linhas = texto4.replace(/\r\n?/g, "\n").split("\n");
   let pendente = null;
   let secao = null;
   const desconhecida = (kv) => {
@@ -79924,7 +79924,7 @@ function Selector({ etiqueta, valor, opciones, onChange, id }) {
     /* @__PURE__ */ jsx6("span", { style: S.etiqueta, children: etiqueta }),
     /* @__PURE__ */ jsxs6(Select, { value: valor == null ? "" : String(valor), onValueChange: (v) => onChange(v), children: [
       /* @__PURE__ */ jsx6(SelectTrigger, { id, "aria-label": etiqueta, children: /* @__PURE__ */ jsx6(SelectValue, { placeholder: "—" }) }),
-      /* @__PURE__ */ jsx6(SelectContent, { children: opciones.map(([v, texto3]) => /* @__PURE__ */ jsx6(SelectItem, { value: String(v), children: texto3 }, v)) })
+      /* @__PURE__ */ jsx6(SelectContent, { children: opciones.map(([v, texto4]) => /* @__PURE__ */ jsx6(SelectItem, { value: String(v), children: texto4 }, v)) })
     ] })
   ] });
 }
@@ -80269,9 +80269,9 @@ function curadosPorDungeon(guiaDungeons, clasicos, forever) {
   });
   return mapa;
 }
-function leerBuild(texto3) {
+function leerBuild(texto4) {
   try {
-    const v = texto3 ? JSON.parse(texto3) : null;
+    const v = texto4 ? JSON.parse(texto4) : null;
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   } catch {
     return {};
@@ -80349,7 +80349,7 @@ function CuradaRuta({ datos, build, pasos, onPaso, onGuardar, perfil, lang }) {
   if (idxActual < 0) idxActual = 0;
   const total = hitos.length;
   const hechos = hitos.filter((m, i) => pasos.has(m.lvl + "|" + i)).length;
-  const pct4 = total ? Math.round(hechos / total * 1e3) / 10 : 0;
+  const pct5 = total ? Math.round(hechos / total * 1e3) / 10 : 0;
   const locLabel = (c) => c === "K" ? t(lang, "ruta.locK") : c === "E" ? t(lang, "ruta.locE") : c;
   return /* @__PURE__ */ jsxs7(
     Tarjeta,
@@ -80369,7 +80369,7 @@ function CuradaRuta({ datos, build, pasos, onPaso, onGuardar, perfil, lang }) {
       children: [
         /* @__PURE__ */ jsx7("div", { style: S.sub, children: t(lang, "ruta.curadaSub") }),
         /* @__PURE__ */ jsxs7("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx7("div", { style: { flex: 1, height: 6, borderRadius: 3, background: C.fondo3, overflow: "hidden" }, children: /* @__PURE__ */ jsx7("div", { style: { width: pct4 + "%", height: "\
+          /* @__PURE__ */ jsx7("div", { style: { flex: 1, height: 6, borderRadius: 3, background: C.fondo3, overflow: "hidden" }, children: /* @__PURE__ */ jsx7("div", { style: { width: pct5 + "%", height: "\
 100%", background: C.acento } }) }),
           /* @__PURE__ */ jsxs7("span", { style: S.sub, children: [
             hechos,
@@ -80977,10 +80977,10 @@ function PanelVenta({ recetas, propias, precios, items, market, lang }) {
       const valor = valorCreado(r, precios, items);
       const costo = costoReceta(r, precios, items).total;
       if (valor == null || costo == null) continue;
-      const neto = Math.round(valor * (1 - COMISION) - costo);
-      if (neto <= 0) continue;
+      const neto2 = Math.round(valor * (1 - COMISION) - costo);
+      if (neto2 <= 0) continue;
       const crea = Array.isArray(r.crea) ? r.crea[0] : r.crea;
-      out.push({ spell: r.spell, nombre: nombre(r.n, lang), neto, valor, listadas: listadas(market, crea) });
+      out.push({ spell: r.spell, nombre: nombre(r.n, lang), neto: neto2, valor, listadas: listadas(market, crea) });
     }
     return out.sort((a, b) => b.neto - a.neto || a.nombre.localeCompare(b.nombre)).slice(0, TOPE);
   }, [recetas, mias, precios, items, market, lang, tienePrecios]);
@@ -81897,8 +81897,8 @@ function VistaDungeons({ almacen, estado, recargar, perfil, lang }) {
 }
 
 // src/vistas/mercado.jsx
-import { useCallback, useEffect as useEffect10, useMemo as useMemo19, useRef as useRef3, useState as useState16 } from "react";
-import { Button as Button10, Checkbox as Checkbox9, SearchField as SearchField2, SegmentedControl as SegmentedControl4, Select as Select4, SelectContent as SelectContent4, SelectItem as SelectItem4, SelectTrigger as SelectTrigger4,
+import { useCallback, useEffect as useEffect11, useMemo as useMemo20, useRef as useRef3, useState as useState17 } from "react";
+import { Button as Button11, Checkbox as Checkbox9, SearchField as SearchField2, SegmentedControl as SegmentedControl5, Select as Select4, SelectContent as SelectContent4, SelectItem as SelectItem4, SelectTrigger as SelectTrigger4,
 SelectValue as SelectValue4 } from "@hermes/plugin-sdk";
 
 // src/auctionator.js
@@ -82544,8 +82544,8 @@ function clasificar(records, nowMs, windowStart) {
 }
 var esVentaAuction = (r) => !!r && typeof r === "object" && r.kind === "sale" && r.source === "Auction" && typeof r.itemString === "string" && r.itemString.length > 0;
 function evaluarSuficiencia(w, config, nowMs) {
-  const { medianCopper: mediana2, q1Copper: q1, q3Copper: q3, lastSale } = w;
-  const dispersion = mediana2 !== null && mediana2 > 0 && q1 !== null && q3 !== null ? (q3 - q1) / mediana2 : null;
+  const { medianCopper: mediana3, q1Copper: q1, q3Copper: q3, lastSale } = w;
+  const dispersion = mediana3 !== null && mediana3 > 0 && q1 !== null && q3 !== null ? (q3 - q1) / mediana3 : null;
   const reasons = [];
   if (w.records === 0) {
     reasons.push("no-sales");
@@ -83400,8 +83400,8 @@ function perfilJugador(sesiones, dataset, { nivel = null } = {}) {
     const saqueos = suma(s.corpses) + suma(s.skins) + suma(s.gather);
     if (saqueos) loot.push(s.looting / saqueos);
     const porMuerte = s.active / k, camino = nn / n / base.speed;
-    const neto = peleaObs + (saqueos ? s.looting / k : base.lootSec) + camino;
-    if (porMuerte > 0) down.push(Math.min(0.7, Math.max(0, 1 - neto / porMuerte)));
+    const neto2 = peleaObs + (saqueos ? s.looting / k : base.lootSec) + camino;
+    if (porMuerte > 0) down.push(Math.min(0.7, Math.max(0, 1 - neto2 / porMuerte)));
   }
   const dpsK = mediana(dps), lootSec = mediana(loot), downtime = mediana(down);
   return {
@@ -84500,8 +84500,612 @@ talled TSM version is unverified: the recorded amount may already include the co
   ] }) });
 }
 
-// src/vistas/subasta-pawn.jsx
+// src/vistas/mercado/casas.jsx
 import { useEffect as useEffect9, useMemo as useMemo18, useState as useState15 } from "react";
+import { Button as Button10, SegmentedControl as SegmentedControl4 } from "@hermes/plugin-sdk";
+
+// src/casas.js
+var CASAS = ["Horde", "Alliance", "Neutral"];
+var COMISION_SUPUESTA = Object.freeze({ faccionBps: 500, neutralBps: 1500 });
+var CLAVE_COMISION = "casas-comision";
+var ARCHIVO_AGENTE_CASAS = "casas-agente.json";
+var DIAS_HISTORIAL = 45;
+var VENTANA_DIAS = 7;
+var UMBRAL_PARECIDO = 0.05;
+var MAX_BYTES3 = 3500 * 1024;
+var MAX_GRUPOS = 20;
+var isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
+var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var texto3 = (v, max = 60) => typeof v === "string" && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+function storeVacio() {
+  return { v: 1, grupos: {}, ultima: null };
+}
+function validCasasStore(s) {
+  if (!isObj(s) || s.v !== 1 || !isObj(s.grupos)) return false;
+  const ks = Object.keys(s);
+  if (!ks.every((k) => ["v", "grupos", "ultima"].includes(k))) return false;
+  if (s.ultima !== null && s.ultima !== void 0 && !isObj(s.ultima)) return false;
+  const gs = Object.keys(s.grupos);
+  if (gs.length > MAX_GRUPOS) return false;
+  let total = 0;
+  for (const g of gs) {
+    const grupo = s.grupos[g];
+    if (!texto3(g) || !isObj(grupo) || !isObj(grupo.casas)) return false;
+    if (grupo.fj != null && grupo.fj !== "Horde" && grupo.fj !== "Alliance") return false;
+    for (const casa of Object.keys(grupo.casas)) {
+      const c = grupo.casas[casa];
+      if (!CASAS.includes(casa) || !isObj(c) || !isObj(c.items) || !Array.isArray(c.completos)) return false;
+      if (!c.completos.every((d) => isInt(d, 0, 1e5))) return false;
+      for (const key of Object.keys(c.items)) {
+        if (!/^[1-9]\d{0,8}$/.test(key)) return false;
+        const rows = c.items[key];
+        if (!Array.isArray(rows) || rows.length > 400) return false;
+        total += rows.length;
+        if (total > 6e5) return false;
+        let prev = -1;
+        for (const r of rows) {
+          if (!Array.isArray(r) || r.length !== 6) return false;
+          const [d, m, lo, hi, av, n] = r;
+          if (!isInt(d, 0, 1e5) || d <= prev || !isInt(m, 1) || !isInt(lo, 1) || !isInt(hi, lo) || !isInt(av) || !isInt(n, 1)) return false;
+          prev = d;
+        }
+      }
+    }
+  }
+  return true;
+}
+function diaDe(ms = Date.now()) {
+  return Math.floor((ms - Date.UTC(2020, 0, 1)) / 864e5);
+}
+function fusionarCasas(store, casasAddon, { hoy: hoy2 = null, dias = DIAS_HISTORIAL } = {}) {
+  const out = validCasasStore(store) ? structuredClone(store) : storeVacio();
+  if (!casasAddon || !Array.isArray(casasAddon.dias)) return { store: out, cambios: 0 };
+  let cambios = 0;
+  for (const slot of casasAddon.dias) {
+    let g = out.grupos[slot.grupo];
+    if (!g) {
+      if (Object.keys(out.grupos).length >= MAX_GRUPOS) continue;
+      g = out.grupos[slot.grupo] = { fj: null, at: 0, casas: {} };
+    }
+    if (slot.fj && slot.at >= (g.at || 0)) {
+      g.fj = slot.fj;
+      g.at = slot.at;
+    }
+    const c = g.casas[slot.casa] || (g.casas[slot.casa] = { completos: [], items: {} });
+    if (slot.completo && !c.completos.includes(slot.day)) {
+      c.completos.push(slot.day);
+      c.completos.sort((a, b) => a - b);
+    }
+    for (const key of Object.keys(slot.items)) {
+      const o = slot.items[key];
+      const fila = [slot.day, o.m, o.lo, o.hi, o.av, o.n];
+      const rows = c.items[key] || (c.items[key] = []);
+      const ix = rows.findIndex((r) => r[0] === slot.day);
+      if (ix >= 0) {
+        if (rows[ix].join() !== fila.join()) {
+          rows[ix] = fila;
+          cambios++;
+        }
+      } else {
+        rows.push(fila);
+        rows.sort((a, b) => a[0] - b[0]);
+        cambios++;
+      }
+    }
+  }
+  if (casasAddon.ultima && (!out.ultima || casasAddon.ultima.at >= out.ultima.at)) out.ultima = { ...casasAddon.ultima };
+  podarCasas(out, hoy2 ?? ultimoDia(out), dias);
+  return { store: out, cambios };
+}
+function ultimoDia(store) {
+  let max = 0;
+  for (const g of Object.values(store.grupos)) for (const c of Object.values(g.casas)) for (const rows of Object.values(c.items)) {
+    if (rows.length && rows[rows.length - 1][0] > max) max = rows[rows.length - 1][0];
+  }
+  return max;
+}
+function podarCasas(store, hoy2, dias = DIAS_HISTORIAL) {
+  let desde = hoy2 - dias;
+  const cortar3 = () => {
+    for (const g of Object.values(store.grupos)) for (const c of Object.values(g.casas)) {
+      c.completos = c.completos.filter((d) => d > desde);
+      for (const key of Object.keys(c.items)) {
+        const rows = c.items[key].filter((r) => r[0] > desde);
+        if (rows.length) c.items[key] = rows;
+        else delete c.items[key];
+      }
+    }
+  };
+  cortar3();
+  while (new TextEncoder().encode(JSON.stringify(store)).length > MAX_BYTES3 && desde < hoy2) {
+    desde++;
+    cortar3();
+  }
+  return desde;
+}
+function mediana2(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const h = s.length >> 1;
+  return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2);
+}
+function resumenCasa(rows, hoy2, ventana = VENTANA_DIAS) {
+  const en = (rows || []).filter((r) => r[0] > hoy2 - ventana && r[0] <= hoy2);
+  if (!en.length) return null;
+  const ult = en[en.length - 1];
+  return {
+    dias: en.length,
+    ultimoDia: ult[0],
+    ultimo: ult[1],
+    mediana: mediana2(en.map((r) => r[1])),
+    minimo: Math.min(...en.map((r) => r[2])),
+    oferta: mediana2(en.map((r) => r[4])),
+    vecesVisto: en.reduce((n, r) => n + r[5], 0)
+  };
+}
+function normalizarComision(c) {
+  const ok = (v) => isInt(v, 0, 9900);
+  return {
+    faccionBps: ok(c?.faccionBps) ? c.faccionBps : COMISION_SUPUESTA.faccionBps,
+    neutralBps: ok(c?.neutralBps) ? c.neutralBps : COMISION_SUPUESTA.neutralBps,
+    supuesta: !(c && c.verificada === true)
+  };
+}
+var neto = (precio, bps) => Math.floor(precio * (1e4 - bps) / 1e4);
+function veredicto(faccion, neutral, comision, { completosNeutral = [], completosFaccion = [], hoy: hoy2, ventana = VENTANA_DIAS } = {}) {
+  const cm = normalizarComision(comision);
+  const escaneoReciente = (ds) => ds.some((d) => d > hoy2 - ventana && d <= hoy2);
+  if (faccion && neutral) {
+    const netoF = neto(faccion.mediana, cm.faccionBps);
+    const netoN = neto(neutral.mediana, cm.neutralBps);
+    const ventaja = netoF > 0 ? (netoN - netoF) / netoF : 0;
+    const firme = faccion.dias >= 2 && neutral.dias >= 2 && Math.abs(faccion.ultimoDia - neutral.ultimoDia) <= 3;
+    const empateNeutral = Math.ceil(netoF * 1e4 / (1e4 - cm.neutralBps));
+    const tipo = Math.abs(ventaja) < UMBRAL_PARECIDO ? "parecido" : ventaja > 0 ? "neutral" : "faccion";
+    return { tipo, firme, netoF, netoN, ventaja, empateNeutral, comision: cm };
+  }
+  if (faccion) {
+    return { tipo: escaneoReciente(completosNeutral) ? "sin-ofertas-neutral" : "falta-neutral", firme: false, netoF: neto(faccion.mediana, cm.faccionBps), netoN: null, ventaja: null, empateNeutral: null,
+    comision: cm };
+  }
+  if (neutral) {
+    return { tipo: escaneoReciente(completosFaccion) ? "sin-ofertas-faccion" : "falta-faccion", firme: false, netoF: null, netoN: neto(neutral.mediana, cm.neutralBps), ventaja: null, empateNeutral: null,
+    comision: cm };
+  }
+  return { tipo: "sin-datos", firme: false, netoF: null, netoN: null, ventaja: null, empateNeutral: null, comision: cm };
+}
+function grupoPorDefecto(store) {
+  if (!validCasasStore(store)) return null;
+  const gs = Object.keys(store.grupos);
+  if (store.ultima?.grupo && gs.includes(store.ultima.grupo)) return store.ultima.grupo;
+  let best = null, bestAt = -1;
+  for (const g of gs) if ((store.grupos[g].at || 0) > bestAt) {
+    best = g;
+    bestAt = store.grupos[g].at || 0;
+  }
+  return best;
+}
+function compararCasas(store, { grupo = null, hoy: hoy2, ventana = VENTANA_DIAS, comision = null } = {}) {
+  const g0 = grupo || grupoPorDefecto(store);
+  const g = validCasasStore(store) && g0 ? store.grupos[g0] : null;
+  if (!g) return { grupo: g0, faccion: null, filas: [], resumen: { ambas: 0, neutral: 0, faccion: 0, parecido: 0 } };
+  const fj = g.fj;
+  const cf = fj ? g.casas[fj] : null;
+  const cn = g.casas.Neutral || null;
+  const claves = /* @__PURE__ */ new Set([...Object.keys(cf?.items || {}), ...Object.keys(cn?.items || {})]);
+  const filas = [];
+  const resumen2 = { ambas: 0, neutral: 0, faccion: 0, parecido: 0 };
+  for (const key of claves) {
+    const f = resumenCasa(cf?.items[key], hoy2, ventana);
+    const n = resumenCasa(cn?.items[key], hoy2, ventana);
+    if (!f && !n) continue;
+    const v = veredicto(f, n, comision, { completosNeutral: cn?.completos || [], completosFaccion: cf?.completos || [], hoy: hoy2, ventana });
+    if (f && n) {
+      resumen2.ambas++;
+      if (v.tipo === "neutral") resumen2.neutral++;
+      else if (v.tipo === "faccion") resumen2.faccion++;
+      else resumen2.parecido++;
+    }
+    filas.push({ sourceKey: key, itemId: Number(key), faccion: f, neutral: n, veredicto: v });
+  }
+  const peso = (r) => (r.faccion && r.neutral ? 1e15 : 0) + Math.abs((r.veredicto.netoN ?? 0) - (r.veredicto.netoF ?? 0));
+  filas.sort((a, b) => peso(b) - peso(a) || a.itemId - b.itemId);
+  return { grupo: g0, faccion: fj, filas, resumen: resumen2 };
+}
+function contextoAgenteCasas(store, { hoy: hoy2, comision = null, nombres = {}, max = 400 } = {}) {
+  const cm = normalizarComision(comision);
+  const grupos = {};
+  for (const g of Object.keys(validCasasStore(store) ? store.grupos : {})) {
+    const r = compararCasas(store, { grupo: g, hoy: hoy2, comision: cm });
+    grupos[g] = {
+      faccion: r.faccion,
+      resumen: r.resumen,
+      items: r.filas.slice(0, max).map((f) => ({
+        id: f.itemId,
+        nombre: nombres[f.sourceKey] || null,
+        faccion: f.faccion,
+        neutral: f.neutral,
+        veredicto: f.veredicto.tipo,
+        firme: f.veredicto.firme,
+        netoFaccion: f.veredicto.netoF,
+        netoNeutral: f.veredicto.netoN,
+        ventaja: f.veredicto.ventaja === null ? null : Math.round(f.veredicto.ventaja * 1e3) / 1e3,
+        precioEmpateNeutral: f.veredicto.empateNeutral
+      }))
+    };
+  }
+  return {
+    v: 1,
+    hoy: hoy2,
+    ventanaDias: VENTANA_DIAS,
+    umbralParecido: UMBRAL_PARECIDO,
+    comision: { faccionBps: cm.faccionBps, neutralBps: cm.neutralBps, supuesta: cm.supuesta },
+    ultimaCasa: store?.ultima || null,
+    grupos,
+    escritoEn: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+async function exportarCasasAgente(ctx, payload) {
+  if (typeof ctx?.files?.writeText !== "function") return false;
+  try {
+    const r = await ctx.files.writeText("data", ARCHIVO_AGENTE_CASAS, JSON.stringify(payload));
+    return !!r?.ok;
+  } catch {
+    return false;
+  }
+}
+function createCasasStore(ctx) {
+  let cached, pointer = null, poisoned = false;
+  async function read() {
+    if (poisoned) throw Error("Casas: guardado sin confirmar. Recarga la vista antes de continuar.");
+    if (cached !== void 0) return structuredClone(cached);
+    pointer = await ctx.storage.get("casas-pointer");
+    if (pointer == null) {
+      for (const slot of ["a", "b"]) {
+        const r2 = await ctx.files.readText("data", `casas-${slot}.json`);
+        if (r2?.ok || typeof r2?.text === "string" && r2.text.length) throw Error("Casas: índice ausente pero hay archivos guardados. No se sobrescribió nada.");
+      }
+      cached = null;
+      return null;
+    }
+    if (!isObj(pointer) || Object.keys(pointer).sort().join(",") !== "revision,slot" || !["a", "b"].includes(pointer.slot) || !isInt(pointer.revision, 1)) throw Error("Casas: índice guardado inválido.\
+ No se sobrescribió.");
+    const r = await ctx.files.readText("data", `casas-${pointer.slot}.json`);
+    if (!r?.ok || typeof r.text !== "string" || r.text.length > 4 * 1024 * 1024) throw Error("Casas: no se pudo leer el historial por casa.");
+    let record;
+    try {
+      record = JSON.parse(r.text);
+    } catch {
+      throw Error("Casas: historial ilegible. No se sobrescribió.");
+    }
+    if (!isObj(record) || record.revision !== pointer.revision || !validCasasStore(record.store)) throw Error("Casas: historial inválido. No se sobrescribió.");
+    cached = record.store;
+    return structuredClone(cached);
+  }
+  return {
+    read,
+    reset() {
+      cached = void 0;
+      pointer = null;
+      poisoned = false;
+    },
+    async save(store) {
+      const limpio = { v: 1, grupos: store.grupos, ultima: store.ultima ?? null };
+      if (!validCasasStore(limpio)) throw Error("Casas: historial inválido. No se guardó.");
+      await read();
+      const slot = pointer?.slot === "a" ? "b" : "a", revision = (pointer?.revision || 0) + 1;
+      const body = JSON.stringify({ revision, store: limpio });
+      if (new TextEncoder().encode(body).length > 4 * 1024 * 1024) throw Error("Casas: historial demasiado grande.");
+      const wrote = await ctx.files.writeText("data", `casas-${slot}.json`, body);
+      if (!wrote?.ok) throw Error("Casas: no se pudo guardar. Se conserva la versión anterior.");
+      const check = await ctx.files.readText("data", `casas-${slot}.json`);
+      if (!check?.ok || check.text !== body) throw Error("Casas: archivo no confirmado. Se conserva la versión anterior.");
+      const next = { slot, revision };
+      try {
+        await ctx.storage.set("casas-pointer", next);
+        if (JSON.stringify(await ctx.storage.get("casas-pointer")) !== JSON.stringify(next)) throw Error("unconfirmed");
+      } catch {
+        poisoned = true;
+        throw Error("Casas: índice sin confirmar; recarga la vista.");
+      }
+      cached = structuredClone(limpio);
+      pointer = next;
+      return limpio;
+    }
+  };
+}
+async function leerComision(ctx) {
+  try {
+    return normalizarComision(await ctx?.storage?.get(CLAVE_COMISION));
+  } catch {
+    return normalizarComision(null);
+  }
+}
+async function guardarComision(ctx, { faccionBps, neutralBps }) {
+  const c = normalizarComision({ faccionBps, neutralBps });
+  await ctx.storage.set(CLAVE_COMISION, { faccionBps: c.faccionBps, neutralBps: c.neutralBps });
+  return c;
+}
+
+// src/vistas/mercado/casas.jsx
+import { Fragment as Fragment18, jsx as jsx22, jsxs as jsxs22 } from "react/jsx-runtime";
+var cp4 = (lang, es, en) => lang === "en" ? en : es;
+var FILAS = 25;
+function nombreCasa(casa, lang) {
+  if (casa === "Neutral") return cp4(lang, "neutral", "neutral");
+  if (casa === "Horde") return cp4(lang, "Horda", "Horde");
+  if (casa === "Alliance") return cp4(lang, "Alianza", "Alliance");
+  return cp4(lang, "sin identificar", "unidentified");
+}
+var METODO = {
+  "id+faccion": ["por el subastador y su facción", "by the auctioneer and its faction"],
+  id: ["por el subastador", "by the auctioneer"],
+  faccion: ["por la facción del subastador", "by the auctioneer’s faction"],
+  conflicto: ["el subastador y su facción no coinciden", "auctioneer and faction disagree"],
+  "sin-subastador": ["sin subastador a la vista", "no auctioneer in view"]
+};
+function textoVeredicto(v, faccion, lang) {
+  const f = nombreCasa(faccion, lang);
+  switch (v?.tipo) {
+    case "neutral":
+      return cp4(lang, "Vende en la neutral", "Sell at the neutral house");
+    case "faccion":
+      return cp4(lang, `Vende en la casa de la ${f}`, `Sell at the ${f} house`);
+    case "parecido":
+      return cp4(lang, "Da casi igual", "About the same");
+    case "falta-neutral":
+      return cp4(lang, "Falta mirar la neutral", "Check the neutral house");
+    case "falta-faccion":
+      return cp4(lang, `Falta mirar la casa de la ${f}`, `Check the ${f} house`);
+    case "sin-ofertas-neutral":
+      return cp4(lang, "Nadie lo vende en la neutral", "Nobody lists it at the neutral house");
+    case "sin-ofertas-faccion":
+      return cp4(lang, `Nadie lo vende en la casa de la ${f}`, `Nobody lists it at the ${f} house`);
+    default:
+      return cp4(lang, "Sin datos", "No data");
+  }
+}
+var colorVeredicto = (tipo) => tipo === "neutral" || tipo === "faccion" ? C.verde : tipo === "parecido" ? C.texto2 : C.amarillo;
+var pct4 = (v) => `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
+function useCasas(ctx, puente) {
+  const [st, setSt] = useState15(() => puente?.getState?.() || {});
+  useEffect9(() => puente?.subscribe ? puente.subscribe(setSt) : void 0, [puente]);
+  const [comision, setComision] = useState15(null);
+  useEffect9(() => {
+    let vivo = true;
+    void leerComision(ctx).then((c) => {
+      if (vivo) setComision(c);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [ctx]);
+  return { store: st.casas || null, error: st.casasError || null, comision, setComision };
+}
+function Precio({ lado }) {
+  if (!lado) return /* @__PURE__ */ jsx22("span", { style: S.sub, children: "—" });
+  return /* @__PURE__ */ jsx22(Dinero, { cobre: lado.mediana });
+}
+function DondeVender({ comparacion, sourceKey, lang }) {
+  const fila = comparacion?.filas?.find((f) => f.sourceKey === String(sourceKey)) || null;
+  if (!comparacion?.faccion && !fila) return null;
+  const fac = comparacion?.faccion;
+  return /* @__PURE__ */ jsx22(Tarjeta, { "data-testid": "donde-vender", titulo: cp4(lang, "¿Dónde vender este ítem?", "Where to sell this item?"), children: !fila ? /* @__PURE__ */ jsx22("p", { style: S.
+  sub, children: cp4(
+    lang,
+    `El addon no lo vio en ninguna casa en los últimos ${VENTANA_DIAS} días. Búscalo en la casa de tu facción y en una neutral (Bahía del Botín, Gadgetzan o Vista Eterna).`,
+    `The addon has not seen it at any house in the last ${VENTANA_DIAS} days. Search it at your faction house and at a neutral one (Booty Bay, Gadgetzan or Everlook).`
+  ) }) : /* @__PURE__ */ jsxs22(Fragment18, { children: [
+    /* @__PURE__ */ jsxs22("p", { "data-testid": "donde-vender-veredicto", style: { margin: 0, fontWeight: 600, color: colorVeredicto(fila.veredicto.tipo) }, children: [
+      textoVeredicto(fila.veredicto, fac, lang),
+      fila.veredicto.ventaja != null && fila.veredicto.tipo !== "parecido" ? ` · ${cp4(lang, "neto", "net")} ${pct4(fila.veredicto.ventaja)} ${cp4(lang, "en la neutral", "at the neutral house")}` : "",
+      fila.veredicto.ventaja != null && !fila.veredicto.firme ? ` · ${cp4(lang, "indicio (pocos días)", "early sign (few days)")}` : ""
+    ] }),
+    /* @__PURE__ */ jsxs22("table", { style: { ...S.tabla, minWidth: 0 }, children: [
+      /* @__PURE__ */ jsx22("thead", { children: /* @__PURE__ */ jsxs22("tr", { children: [
+        /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Casa", "House") }),
+        /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Mínimo típico", "Typical lowest") }),
+        /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Neto", "Net") }),
+        /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Unidades a la venta", "Units listed") }),
+        /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Días vistos", "Days seen") })
+      ] }) }),
+      /* @__PURE__ */ jsx22("tbody", { children: [[fac, fila.faccion, fila.veredicto.netoF], ["Neutral", fila.neutral, fila.veredicto.netoN]].map(([casa, lado, neto2]) => /* @__PURE__ */ jsxs22("tr", {
+      children: [
+        /* @__PURE__ */ jsx22("td", { style: S.td, children: nombreCasa(casa, lang) }),
+        /* @__PURE__ */ jsxs22("td", { style: S.td, children: [
+          /* @__PURE__ */ jsx22(Precio, { lado }),
+          lado && lado.ultimo !== lado.mediana ? /* @__PURE__ */ jsxs22("span", { style: S.sub, children: [
+            " (",
+            cp4(lang, "último", "last"),
+            " ",
+            /* @__PURE__ */ jsx22(Dinero, { cobre: lado.ultimo }),
+            ")"
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ jsx22("td", { style: S.td, children: neto2 != null ? /* @__PURE__ */ jsx22(Dinero, { cobre: neto2 }) : "—" }),
+        /* @__PURE__ */ jsx22("td", { style: S.td, children: lado ? lado.oferta : "—" }),
+        /* @__PURE__ */ jsx22("td", { style: S.td, children: lado ? lado.dias : 0 })
+      ] }, casa || "faccion")) })
+    ] }),
+    fila.veredicto.empateNeutral != null ? /* @__PURE__ */ jsxs22("p", { style: S.sub, children: [
+      cp4(lang, "Para que la neutral te deje lo mismo que tu facción, tendría que venderse a ", "For the neutral house to pay you the same as your faction house, it would have to sell at "),
+      /* @__PURE__ */ jsx22(Dinero, { cobre: fila.veredicto.empateNeutral }),
+      cp4(lang, " o más.", " or more.")
+    ] }) : null,
+    /* @__PURE__ */ jsx22(NotaComision, { comision: fila.veredicto.comision, lang })
+  ] }) });
+}
+function NotaComision({ comision, lang }) {
+  if (!comision) return null;
+  return /* @__PURE__ */ jsxs22("p", { "data-testid": "casas-comision-nota", style: S.sub, children: [
+    cp4(
+      lang,
+      `Neto = mínimo típico (mediana de ${VENTANA_DIAS} días) menos la comisión: ${comision.faccionBps / 100} % en tu facción y ${comision.neutralBps / 100} % en la neutral. `,
+      `Net = typical lowest (${VENTANA_DIAS}-day median) minus the cut: ${comision.faccionBps / 100}% at your faction house and ${comision.neutralBps / 100}% at the neutral one. `
+    ),
+    comision.supuesta ? cp4(
+      lang,
+      "Son los valores de Classic, un supuesto: el juego no los informa. El depósito no se cuenta (se devuelve si vendes; en la neutral es mayor y se pierde si expira).",
+      "These are Classic’s values, an assumption: the game does not report them. The deposit is not counted (refunded if it sells; higher at the neutral house and lost if it expires)."
+    ) : "",
+    cp4(lang, " Un precio publicado no garantiza la venta.", " A listed price does not guarantee a sale.")
+  ] });
+}
+function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, store, error, onElegir }) {
+  const [filtro, setFiltro] = useState15("ambas");
+  const [borrador, setBorrador] = useState15(null);
+  const c = comision || { ...COMISION_SUPUESTA, supuesta: true };
+  const val = borrador || { f: String(c.faccionBps / 100), n: String(c.neutralBps / 100) };
+  const filas = useMemo18(() => {
+    const todas = comparacion?.filas || [];
+    return filtro === "ambas" ? todas.filter((f) => f.faccion && f.neutral) : todas;
+  }, [comparacion, filtro]);
+  const ultima = store?.ultima;
+  const guardar = async () => {
+    const f = Math.round(Number(val.f) * 100), n = Math.round(Number(val.n) * 100);
+    if (!Number.isSafeInteger(f) || !Number.isSafeInteger(n) || f < 0 || n < 0 || f > 9900 || n > 9900) return;
+    try {
+      setComision(await guardarComision(ctx, { faccionBps: f, neutralBps: n }));
+      setBorrador(null);
+      void puente?.exportarCasas?.();
+    } catch {
+    }
+  };
+  const restaurar = async () => {
+    setBorrador(null);
+    try {
+      setComision(await guardarComision(ctx, COMISION_SUPUESTA));
+      void puente?.exportarCasas?.();
+    } catch {
+    }
+  };
+  const r = comparacion?.resumen;
+  return /* @__PURE__ */ jsxs22(Tarjeta, { "data-testid": "tarjeta-casas", titulo: cp4(lang, "¿Dónde vender? Tu facción o la neutral", "Where to sell? Your faction or neutral"), children: [
+    /* @__PURE__ */ jsx22("p", { style: S.sub, children: cp4(
+      lang,
+      "Auctionator mezcla la casa neutral con la de tu facción. El addon WoWForeverBridge (1.4.0 o más nuevo) reconoce la casa que abres y anota aparte lo que muestra: búsquedas, escaneo resumido y es\
+caneo completo. Escanea o busca en las dos casas para comparar.",
+      "Auctionator mixes the neutral house with your faction’s. The WoWForeverBridge addon (1.4.0 or newer) recognizes the house you open and records what it shows separately: searches, summary scan a\
+nd full scan. Scan or search at both houses to compare."
+    ) }),
+    error ? /* @__PURE__ */ jsx22("p", { "data-testid": "casas-error", style: S.aviso, children: error }) : null,
+    /* @__PURE__ */ jsx22("p", { "data-testid": "casas-ultima", style: S.sub, children: ultima ? cp4(
+      lang,
+      `Última casa abierta: ${nombreCasa(ultima.casa, lang)} (${(METODO[ultima.metodo] || [ultima.metodo || "?"])[0]}${ultima.npc ? `, subastador ${ultima.npc}` : ""}).`,
+      `Last house opened: ${nombreCasa(ultima.casa, lang)} (${(METODO[ultima.metodo] || [, ultima.metodo || "?"])[1]}${ultima.npc ? `, auctioneer ${ultima.npc}` : ""}).`
+    ) : cp4(
+      lang,
+      "Todavía no hay datos por casa: actualiza el addon WoWForeverBridge, abre una casa de subastas y haz /reload.",
+      "No per-house data yet: update the WoWForeverBridge addon, open an auction house and /reload."
+    ) }),
+    /* @__PURE__ */ jsxs22("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+      /* @__PURE__ */ jsx22("span", { style: S.etiqueta, children: cp4(lang, "Comisión (supuesto)", "Cut (assumption)") }),
+      /* @__PURE__ */ jsx22("span", { style: S.etiqueta, children: cp4(lang, "tu facción", "your faction") }),
+      /* @__PURE__ */ jsx22(
+        "input",
+        {
+          "data-testid": "casas-comision-faccion",
+          "aria-label": "casas-comision-faccion",
+          type: "number",
+          min: "0",
+          max: "99",
+          step: "0.5",
+          value: val.f,
+          style: { width: 64 },
+          onChange: (e) => setBorrador({ ...val, f: e.target.value })
+        }
+      ),
+      /* @__PURE__ */ jsxs22("span", { style: S.etiqueta, children: [
+        "% · ",
+        cp4(lang, "neutral", "neutral")
+      ] }),
+      /* @__PURE__ */ jsx22(
+        "input",
+        {
+          "data-testid": "casas-comision-neutral",
+          "aria-label": "casas-comision-neutral",
+          type: "number",
+          min: "0",
+          max: "99",
+          step: "0.5",
+          value: val.n,
+          style: { width: 64 },
+          onChange: (e) => setBorrador({ ...val, n: e.target.value })
+        }
+      ),
+      /* @__PURE__ */ jsx22("span", { style: S.etiqueta, children: "%" }),
+      /* @__PURE__ */ jsx22(Button10, { "data-testid": "casas-comision-guardar", variant: "outline", size: "xs", disabled: !borrador, onClick: guardar, children: cp4(lang, "Aplicar", "Apply") }),
+      /* @__PURE__ */ jsx22(Button10, { variant: "ghost", size: "xs", onClick: restaurar, children: cp4(lang, "Volver a 5 % / 15 %", "Reset to 5% / 15%") })
+    ] }),
+    comparacion?.faccion || filas.length ? /* @__PURE__ */ jsxs22(Fragment18, { children: [
+      r ? /* @__PURE__ */ jsx22("p", { "data-testid": "casas-resumen", style: S.sub, children: cp4(
+        lang,
+        `${r.ambas} ítem(s) vistos en las dos casas en ${VENTANA_DIAS} días: conviene la neutral en ${r.neutral}, tu facción en ${r.faccion}, da casi igual (±${UMBRAL_PARECIDO * 100} % de neto) en\
+ ${r.parecido}.`,
+        `${r.ambas} item(s) seen at both houses in ${VENTANA_DIAS} days: neutral wins on ${r.neutral}, your faction on ${r.faccion}, about the same (±${UMBRAL_PARECIDO * 100}% net) on ${r.parecido}.`
+      ) }) : null,
+      /* @__PURE__ */ jsx22("div", { children: /* @__PURE__ */ jsx22(
+        SegmentedControl4,
+        {
+          value: filtro,
+          onChange: setFiltro,
+          options: [{ id: "ambas", label: cp4(lang, "Vistos en las dos", "Seen at both") }, { id: "todas", label: cp4(lang, "Todos", "All") }]
+        }
+      ) }),
+      /* @__PURE__ */ jsx22("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs22("table", { style: S.tabla, "data-testid": "casas-tabla", children: [
+        /* @__PURE__ */ jsx22("thead", { children: /* @__PURE__ */ jsxs22("tr", { children: [
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Ítem", "Item") }),
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, `Casa de la ${nombreCasa(comparacion?.faccion, lang)}`, `${nombreCasa(comparacion?.faccion, lang)} house`) }),
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Neutral", "Neutral") }),
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Neto facción / neutral", "Net faction / neutral") }),
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Conviene", "Best") })
+        ] }) }),
+        /* @__PURE__ */ jsxs22("tbody", { children: [
+          filas.slice(0, FILAS).map((f) => /* @__PURE__ */ jsxs22("tr", { "data-testid": "casas-fila", children: [
+            /* @__PURE__ */ jsx22("td", { style: S.td, children: /* @__PURE__ */ jsxs22(
+              "button",
+              {
+                type: "button",
+                onClick: () => onElegir?.(f.sourceKey),
+                style: { background: "none", border: 0, padding: 0, color: C.texto, cursor: "pointer", display: "inline-flex", gap: 6, alignItems: "center" },
+                children: [
+                  /* @__PURE__ */ jsx22(IconoItem, { id: f.itemId, size: 18 }),
+                  nombreItem({ itemId: f.itemId }, D.items, null, lang)
+                ]
+              }
+            ) }),
+            /* @__PURE__ */ jsx22("td", { style: S.td, children: /* @__PURE__ */ jsx22(Precio, { lado: f.faccion }) }),
+            /* @__PURE__ */ jsx22("td", { style: S.td, children: /* @__PURE__ */ jsx22(Precio, { lado: f.neutral }) }),
+            /* @__PURE__ */ jsxs22("td", { style: S.td, children: [
+              f.veredicto.netoF != null ? /* @__PURE__ */ jsx22(Dinero, { cobre: f.veredicto.netoF }) : "—",
+              " / ",
+              f.veredicto.netoN != null ? /* @__PURE__ */ jsx22(Dinero, { cobre: f.veredicto.netoN }) : "—"
+            ] }),
+            /* @__PURE__ */ jsxs22("td", { style: { ...S.td, color: colorVeredicto(f.veredicto.tipo) }, children: [
+              textoVeredicto(f.veredicto, comparacion?.faccion, lang),
+              f.veredicto.ventaja != null && f.veredicto.tipo !== "parecido" ? ` (${pct4(f.veredicto.ventaja)})` : "",
+              f.veredicto.ventaja != null && !f.veredicto.firme ? /* @__PURE__ */ jsxs22("span", { style: S.sub, children: [
+                " · ",
+                cp4(lang, "indicio", "early")
+              ] }) : null
+            ] })
+          ] }, f.sourceKey)),
+          !filas.length ? /* @__PURE__ */ jsx22("tr", { children: /* @__PURE__ */ jsx22("td", { style: S.td, colSpan: 5, children: cp4(lang, "Ningún ítem visto en las dos casas todavía.", "No item \
+seen at both houses yet.") }) }) : null
+        ] })
+      ] }) }),
+      filas.length > FILAS ? /* @__PURE__ */ jsx22("p", { style: S.sub, children: cp4(lang, `Mostrando ${FILAS} de ${filas.length}: los de mayor diferencia de neto.`, `Showing ${FILAS} of ${filas.length}\
+: the largest net differences.`) }) : null,
+      /* @__PURE__ */ jsx22(NotaComision, { comision: c, lang })
+    ] }) : null
+  ] });
+}
+function useComparacionCasas(store, comision) {
+  return useMemo18(() => store ? compararCasas(store, { hoy: diaDe(), comision }) : null, [store, comision]);
+}
+
+// src/vistas/subasta-pawn.jsx
+import { useEffect as useEffect10, useMemo as useMemo19, useState as useState16 } from "react";
 
 // src/subasta-pawn.js
 var EPSILON = 1e-9;
@@ -84672,7 +85276,7 @@ function rankear({ ofertas, escala, equipado, catalogo } = {}) {
 }
 
 // src/vistas/subasta-pawn.jsx
-import { jsx as jsx22, jsxs as jsxs22 } from "react/jsx-runtime";
+import { jsx as jsx23, jsxs as jsxs23 } from "react/jsx-runtime";
 agregarTextos({
   "subasta.titulo": "Subasta × Pawn",
   "subasta.aviso": "Ranking por fórmula con tus pesos Pawn. No es una recomendación, no es DPS y no predice precios.",
@@ -84760,14 +85364,14 @@ var MOTIVO_TEXTO = {
   [MOTIVOS.SIN_EQUIPADO_STATS]: "subasta.motivo.sin-equipado-stats"
 };
 function VistaSubastaPawn({ ctx, mercado, historial, perfil, lang }) {
-  const snapshot = useMemo18(() => snapshotVisible(mercado, historial), [mercado, historial]);
+  const snapshot = useMemo19(() => snapshotVisible(mercado, historial), [mercado, historial]);
   const reinos = snapshot?.realms || [];
-  const [reino, setReino] = useState15("");
+  const [reino, setReino] = useState16("");
   const realm = reinos.find((r2) => r2.name === reino) || reinos.find((r2) => r2.name === perfil?.reino) || reinos[0] || null;
-  const [captura, setCaptura] = useState15(null);
-  const [stats, setStats] = useState15(null);
-  const [leyendo, setLeyendo] = useState15(true);
-  useEffect9(() => {
+  const [captura, setCaptura] = useState16(null);
+  const [stats, setStats] = useState16(null);
+  const [leyendo, setLeyendo] = useState16(true);
+  useEffect10(() => {
     let vivo = true;
     Promise.all([lerPawn(ctx), lerPawnStats(ctx)]).then(([p, s]) => {
       if (!vivo) return;
@@ -84785,9 +85389,9 @@ function VistaSubastaPawn({ ctx, mercado, historial, perfil, lang }) {
       vivo = false;
     };
   }, [ctx]);
-  const ofertas = useMemo18(() => (realm?.items || []).map((i) => ({ itemId: i.itemId, unitPriceCopper: i.unitPriceCopper })), [realm]);
-  const r = useMemo18(() => rankear({ ofertas, escala: captura, equipado: captura?.equipado, catalogo: stats }), [ofertas, captura, stats]);
-  const ficha = useMemo18(() => {
+  const ofertas = useMemo19(() => (realm?.items || []).map((i) => ({ itemId: i.itemId, unitPriceCopper: i.unitPriceCopper })), [realm]);
+  const r = useMemo19(() => rankear({ ofertas, escala: captura, equipado: captura?.equipado, catalogo: stats }), [ofertas, captura, stats]);
+  const ficha = useMemo19(() => {
     try {
       return estadoPawnStats(stats, null);
     } catch {
@@ -84796,69 +85400,69 @@ function VistaSubastaPawn({ ctx, mercado, historial, perfil, lang }) {
   }, [stats]);
   const nombre2 = (id) => nombreItem({ itemId: id, sourceKey: String(id) }, D.items, CATALOGO, lang) || "#" + id;
   const porMotivo = r.estado === "listo" ? r.resumen.porMotivo || {} : {};
-  return /* @__PURE__ */ jsxs22("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
-    /* @__PURE__ */ jsx22(Aviso, { children: t(lang, "subasta.aviso") }),
-    /* @__PURE__ */ jsx22("div", { style: S.sub, children: t(lang, "subasta.formula") }),
-    reinos.length > 1 ? /* @__PURE__ */ jsxs22("label", { style: S.campo, children: [
-      /* @__PURE__ */ jsx22("span", { style: S.sub, children: t(lang, "subasta.reino") }),
-      /* @__PURE__ */ jsx22("select", { "aria-label": t(lang, "subasta.reino"), value: realm?.name || "", onChange: (e) => setReino(e.target.value), children: reinos.map((x) => /* @__PURE__ */ jsx22("\
+  return /* @__PURE__ */ jsxs23("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+    /* @__PURE__ */ jsx23(Aviso, { children: t(lang, "subasta.aviso") }),
+    /* @__PURE__ */ jsx23("div", { style: S.sub, children: t(lang, "subasta.formula") }),
+    reinos.length > 1 ? /* @__PURE__ */ jsxs23("label", { style: S.campo, children: [
+      /* @__PURE__ */ jsx23("span", { style: S.sub, children: t(lang, "subasta.reino") }),
+      /* @__PURE__ */ jsx23("select", { "aria-label": t(lang, "subasta.reino"), value: realm?.name || "", onChange: (e) => setReino(e.target.value), children: reinos.map((x) => /* @__PURE__ */ jsx23("\
 option", { value: x.name, children: x.name }, x.name)) })
     ] }) : null,
-    leyendo ? /* @__PURE__ */ jsx22("p", { role: "status", style: S.sub, children: t(lang, "subasta.leyendo") }) : null,
-    !leyendo && r.estado !== "listo" ? /* @__PURE__ */ jsx22(Tarjeta, { titulo: t(lang, "subasta." + (r.motivo === MOTIVOS.SIN_ESCALA ? "sin-escala" : r.motivo === MOTIVOS.SIN_CATALOGO ? "sin-catalogo" :
-    "sin-ofertas")), children: /* @__PURE__ */ jsx22("p", { style: S.sub, children: t(lang, "subasta." + (r.motivo === MOTIVOS.SIN_ESCALA ? "sin-escala" : r.motivo === MOTIVOS.SIN_CATALOGO ? "sin-cata\
+    leyendo ? /* @__PURE__ */ jsx23("p", { role: "status", style: S.sub, children: t(lang, "subasta.leyendo") }) : null,
+    !leyendo && r.estado !== "listo" ? /* @__PURE__ */ jsx23(Tarjeta, { titulo: t(lang, "subasta." + (r.motivo === MOTIVOS.SIN_ESCALA ? "sin-escala" : r.motivo === MOTIVOS.SIN_CATALOGO ? "sin-catalogo" :
+    "sin-ofertas")), children: /* @__PURE__ */ jsx23("p", { style: S.sub, children: t(lang, "subasta." + (r.motivo === MOTIVOS.SIN_ESCALA ? "sin-escala" : r.motivo === MOTIVOS.SIN_CATALOGO ? "sin-cata\
 logo" : "sin-ofertas") + ".ayuda") }) }) : null,
-    !leyendo && r.estado === "listo" ? /* @__PURE__ */ jsxs22(
+    !leyendo && r.estado === "listo" ? /* @__PURE__ */ jsxs23(
       Tarjeta,
       {
         titulo: `${t(lang, "subasta.titulo")} · ${realm?.name || "—"}`,
-        extra: /* @__PURE__ */ jsx22("span", { style: S.sub, children: t(lang, "subasta.resumen", r.resumen) }),
+        extra: /* @__PURE__ */ jsx23("span", { style: S.sub, children: t(lang, "subasta.resumen", r.resumen) }),
         children: [
-          /* @__PURE__ */ jsx22("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs22("table", { style: S.tabla, children: [
-            /* @__PURE__ */ jsx22("thead", { children: /* @__PURE__ */ jsxs22("tr", { children: [
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.item") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.slot") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.ilvl") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.precio") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.score") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.delta") }),
-              /* @__PURE__ */ jsx22("th", { style: S.th, children: t(lang, "subasta.col.punto") })
+          /* @__PURE__ */ jsx23("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs23("table", { style: S.tabla, children: [
+            /* @__PURE__ */ jsx23("thead", { children: /* @__PURE__ */ jsxs23("tr", { children: [
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.item") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.slot") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.ilvl") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.precio") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.score") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.delta") }),
+              /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "subasta.col.punto") })
             ] }) }),
-            /* @__PURE__ */ jsx22("tbody", { children: r.filas.map((f) => /* @__PURE__ */ jsxs22("tr", { "data-item": f.itemID, children: [
-              /* @__PURE__ */ jsxs22("td", { style: S.td, children: [
-                /* @__PURE__ */ jsxs22("span", { style: { display: "inline-flex", gap: 6, alignItems: "center" }, children: [
-                  /* @__PURE__ */ jsx22(IconoItem, { id: f.itemID, size: 20, titulo: nombre2(f.itemID) }),
-                  /* @__PURE__ */ jsx22("span", { children: nombre2(f.itemID) })
+            /* @__PURE__ */ jsx23("tbody", { children: r.filas.map((f) => /* @__PURE__ */ jsxs23("tr", { "data-item": f.itemID, children: [
+              /* @__PURE__ */ jsxs23("td", { style: S.td, children: [
+                /* @__PURE__ */ jsxs23("span", { style: { display: "inline-flex", gap: 6, alignItems: "center" }, children: [
+                  /* @__PURE__ */ jsx23(IconoItem, { id: f.itemID, size: 20, titulo: nombre2(f.itemID) }),
+                  /* @__PURE__ */ jsx23("span", { children: nombre2(f.itemID) })
                 ] }),
-                f.sinPeso && f.sinPeso.length ? /* @__PURE__ */ jsx22("div", { style: { ...S.sub, color: C.texto3 }, children: t(lang, "subasta.sin-peso", { stats: lista2(f.sinPeso) }) }) : null,
-                f.sinMapa && f.sinMapa.length ? /* @__PURE__ */ jsx22("div", { style: { ...S.sub, color: C.texto3 }, children: t(lang, "subasta.sin-mapa", { stats: lista2(f.sinMapa) }) }) : null
+                f.sinPeso && f.sinPeso.length ? /* @__PURE__ */ jsx23("div", { style: { ...S.sub, color: C.texto3 }, children: t(lang, "subasta.sin-peso", { stats: lista2(f.sinPeso) }) }) : null,
+                f.sinMapa && f.sinMapa.length ? /* @__PURE__ */ jsx23("div", { style: { ...S.sub, color: C.texto3 }, children: t(lang, "subasta.sin-mapa", { stats: lista2(f.sinMapa) }) }) : null
               ] }),
-              /* @__PURE__ */ jsx22("td", { style: S.td, children: f.slot }),
-              /* @__PURE__ */ jsx22("td", { style: S.td, children: f.ilvl ?? "—" }),
-              /* @__PURE__ */ jsx22("td", { style: S.td, children: /* @__PURE__ */ jsx22(Dinero, { cobre: f.precio }) }),
-              /* @__PURE__ */ jsx22("td", { style: S.td, children: f.score }),
-              /* @__PURE__ */ jsxs22("td", { style: S.td, title: t(lang, "subasta.base." + (f.baseTipo === "equipado" ? "equipado" : "vacio"), { id: f.baseItemID, slot: f.baseSlot }), children: [
+              /* @__PURE__ */ jsx23("td", { style: S.td, children: f.slot }),
+              /* @__PURE__ */ jsx23("td", { style: S.td, children: f.ilvl ?? "—" }),
+              /* @__PURE__ */ jsx23("td", { style: S.td, children: /* @__PURE__ */ jsx23(Dinero, { cobre: f.precio }) }),
+              /* @__PURE__ */ jsx23("td", { style: S.td, children: f.score }),
+              /* @__PURE__ */ jsxs23("td", { style: S.td, title: t(lang, "subasta.base." + (f.baseTipo === "equipado" ? "equipado" : "vacio"), { id: f.baseItemID, slot: f.baseSlot }), children: [
                 f.delta > 0 ? "+" : "",
                 f.delta
               ] }),
-              /* @__PURE__ */ jsx22("td", { style: S.td, children: f.plataPorPunto === null ? t(lang, "subasta.sin-punto") : f.plataPorPunto })
+              /* @__PURE__ */ jsx23("td", { style: S.td, children: f.plataPorPunto === null ? t(lang, "subasta.sin-punto") : f.plataPorPunto })
             ] }, f.itemID)) })
           ] }) }),
-          r.resumen.recortados > 0 ? /* @__PURE__ */ jsx22("div", { style: S.sub, children: t(lang, "subasta.recorte", { n: r.filas.length }) }) : null
+          r.resumen.recortados > 0 ? /* @__PURE__ */ jsx23("div", { style: S.sub, children: t(lang, "subasta.recorte", { n: r.filas.length }) }) : null
         ]
       }
     ) : null,
-    !leyendo && r.estado === "listo" && r.excluidos.length ? /* @__PURE__ */ jsxs22("details", { children: [
-      /* @__PURE__ */ jsx22("summary", { style: { cursor: "pointer", ...S.sub }, children: t(lang, "subasta.excluidas", { n: r.excluidos.length }) }),
-      /* @__PURE__ */ jsx22("ul", { style: S.sub, children: Object.entries(porMotivo).map(([m, n]) => /* @__PURE__ */ jsx22("li", { children: t(lang, "subasta.excluidas.por", { n, motivo: t(lang, MOTIVO_TEXTO[m] ||
+    !leyendo && r.estado === "listo" && r.excluidos.length ? /* @__PURE__ */ jsxs23("details", { children: [
+      /* @__PURE__ */ jsx23("summary", { style: { cursor: "pointer", ...S.sub }, children: t(lang, "subasta.excluidas", { n: r.excluidos.length }) }),
+      /* @__PURE__ */ jsx23("ul", { style: S.sub, children: Object.entries(porMotivo).map(([m, n]) => /* @__PURE__ */ jsx23("li", { children: t(lang, "subasta.excluidas.por", { n, motivo: t(lang, MOTIVO_TEXTO[m] ||
       m) }) }, m)) })
     ] }) : null,
-    !leyendo ? /* @__PURE__ */ jsxs22(Tarjeta, { titulo: t(lang, "subasta.procedencia"), children: [
-      /* @__PURE__ */ jsx22("div", { style: S.sub, children: captura && captura.pesos && Object.keys(captura.pesos).length ? t(lang, "subasta.proc.escala", { nome: captura.localized || captura.escala ||
+    !leyendo ? /* @__PURE__ */ jsxs23(Tarjeta, { titulo: t(lang, "subasta.procedencia"), children: [
+      /* @__PURE__ */ jsx23("div", { style: S.sub, children: captura && captura.pesos && Object.keys(captura.pesos).length ? t(lang, "subasta.proc.escala", { nome: captura.localized || captura.escala ||
       "—", fecha: dia(captura.capturado) }) : t(lang, "subasta.proc.sin-escala") }),
-      /* @__PURE__ */ jsx22("div", { style: S.sub, children: ficha.colhido ? t(lang, "subasta.proc.stats", { n: Object.keys(ficha.itens || {}).length, fecha: dia(ficha.colhido) }) : t(lang, "subasta.p\
+      /* @__PURE__ */ jsx23("div", { style: S.sub, children: ficha.colhido ? t(lang, "subasta.proc.stats", { n: Object.keys(ficha.itens || {}).length, fecha: dia(ficha.colhido) }) : t(lang, "subasta.p\
 roc.sin-stats") }),
-      /* @__PURE__ */ jsx22("div", { style: S.sub, children: t(lang, "subasta.proc.ficha", {
+      /* @__PURE__ */ jsx23("div", { style: S.sub, children: t(lang, "subasta.proc.ficha", {
         reino: realm?.name || "—",
         n: (realm?.items || []).length,
         fecha: dia(snapshot?.importedAt ? Math.floor(new Date(snapshot.importedAt).getTime() / 1e3) : 0)
@@ -84868,7 +85472,7 @@ roc.sin-stats") }),
 }
 
 // src/vistas/mercado.jsx
-import { Fragment as Fragment18, jsx as jsx23, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment19, jsx as jsx24, jsxs as jsxs24 } from "react/jsx-runtime";
 agregarTextos({
   "mercado.scan.titulo": "Escaneo de Auctionator",
   "mercado.sub.ofertas": "Ofertas",
@@ -85282,7 +85886,7 @@ Farm.configure({
 FarmPlan.configure({ HunterDropData: D.dropData });
 var fmt = Farm.fmt || {};
 var ORDENES = ["nombre", "precio", "ofertas", "gph"];
-var cp4 = (lang, es, en) => lang === "en" ? en : es;
+var cp5 = (lang, es, en) => lang === "en" ? en : es;
 var DATA_CLI = "~/.config/Hermes/plugin-files/data/wow-hunter-guide";
 var MOTIVOS2 = {
   "unknown-provenance": ["procedencia desconocida", "unknown provenance"],
@@ -85315,22 +85919,22 @@ te channel"],
 };
 var motivo = (code, lang) => {
   const par = MOTIVOS2[code];
-  return par ? cp4(lang, par[0], par[1]) : String(code);
+  return par ? cp5(lang, par[0], par[1]) : String(code);
 };
 function identidadTexto(id, lang) {
   const p = id && id.provenance;
   if (!p || p.confidence !== "verified") {
-    return cp4(lang, "DESCONOCIDA — sin identidad acreditada", "UNKNOWN — no accredited identity");
+    return cp5(lang, "DESCONOCIDA — sin identidad acreditada", "UNKNOWN — no accredited identity");
   }
   const s = p.scope || {};
   const ventana = Number.isSafeInteger(s.fromDay) && Number.isSafeInteger(s.toDay) ? `${fechaDe(s.fromDay)} – ${fechaDe(s.toDay)}` : "—";
   return [
-    `${cp4(lang, "Etiqueta", "Label")}: ${s.sourceLabel || "—"}`,
-    `${cp4(lang, "Región", "Region")}: ${id.region}`,
-    `${cp4(lang, "Reglas", "Ruleset")}: ${id.ruleset}`,
-    `${cp4(lang, "Pool económico", "Economic pool")}: ${id.auctionPool}`,
-    `${cp4(lang, "Canal", "Channel")}: ${id.postingChannel == null ? "—" : id.postingChannel}`,
-    `${cp4(lang, "Ventana", "Window")}: ${ventana}`
+    `${cp5(lang, "Etiqueta", "Label")}: ${s.sourceLabel || "—"}`,
+    `${cp5(lang, "Región", "Region")}: ${id.region}`,
+    `${cp5(lang, "Reglas", "Ruleset")}: ${id.ruleset}`,
+    `${cp5(lang, "Pool económico", "Economic pool")}: ${id.auctionPool}`,
+    `${cp5(lang, "Canal", "Channel")}: ${id.postingChannel == null ? "—" : id.postingChannel}`,
+    `${cp5(lang, "Ventana", "Window")}: ${ventana}`
   ].join(" · ");
 }
 function scopesDeSnapshot(snap, origen) {
@@ -85365,26 +85969,26 @@ function scopesDeSnapshot(snap, origen) {
 }
 function etiquetaCorta(scope, lang) {
   const id = scope.identity;
-  const etiqueta = id.provenance?.scope?.sourceLabel || cp4(lang, "aislada", "isolated");
+  const etiqueta = id.provenance?.scope?.sourceLabel || cp5(lang, "aislada", "isolated");
   return `${etiqueta} · ${id.postingChannel || "—"} · ${scope.key.slice(1, 14)}…`;
 }
 function InsigniaOferta({ deal, lang }) {
   if (!deal || deal.kind !== "oferta" && deal.kind !== "sobreprecio") return null;
-  const pct4 = Math.round(Math.abs(deal.discount) * 100);
+  const pct5 = Math.round(Math.abs(deal.discount) * 100);
   const esOferta = deal.kind === "oferta";
   const color = esOferta ? C.verde : C.rojo;
-  const tip = `${t(lang, "mercado.det.analisis")}: ${t(lang, esOferta ? "mercado.oferta.deal" : "mercado.oferta.caro")} ${esOferta ? "−" : "+"}${pct4}%`;
-  return /* @__PURE__ */ jsx23("span", { title: tip, style: { ...S.chip, borderColor: color, color, marginLeft: 4 }, children: tip });
+  const tip = `${t(lang, "mercado.det.analisis")}: ${t(lang, esOferta ? "mercado.oferta.deal" : "mercado.oferta.caro")} ${esOferta ? "−" : "+"}${pct5}%`;
+  return /* @__PURE__ */ jsx24("span", { title: tip, style: { ...S.chip, borderColor: color, color, marginLeft: 4 }, children: tip });
 }
 function Chip({ children, color }) {
-  return /* @__PURE__ */ jsx23("span", { style: { ...S.chip, borderColor: color || C.borde, color: color || C.texto2 }, children });
+  return /* @__PURE__ */ jsx24("span", { style: { ...S.chip, borderColor: color || C.borde, color: color || C.texto2 }, children });
 }
-function FilaVacia({ texto: texto3 }) {
-  return /* @__PURE__ */ jsx23("tr", { children: /* @__PURE__ */ jsx23("td", { style: S.td, colSpan: 6, children: texto3 }) });
+function FilaVacia({ texto: texto4 }) {
+  return /* @__PURE__ */ jsx24("tr", { children: /* @__PURE__ */ jsx24("td", { style: S.td, colSpan: 6, children: texto4 }) });
 }
 function PuenteEstado({ puente, lang }) {
-  const [st, setSt] = useState16(puente.getState());
-  useEffect10(() => puente.subscribe(setSt), [puente]);
+  const [st, setSt] = useState17(puente.getState());
+  useEffect11(() => puente.subscribe(setSt), [puente]);
   const cambiar = async () => {
     try {
       await puente.setEnabled(!st.enabled);
@@ -85392,12 +85996,12 @@ function PuenteEstado({ puente, lang }) {
     } catch {
     }
   };
-  return /* @__PURE__ */ jsxs23("div", { "data-testid": "bridge-panel", style: { marginTop: 6 }, children: [
-    /* @__PURE__ */ jsxs23("label", { style: S.sub, children: [
-      /* @__PURE__ */ jsx23(Checkbox9, { checked: st.enabled, onCheckedChange: cambiar }),
+  return /* @__PURE__ */ jsxs24("div", { "data-testid": "bridge-panel", style: { marginTop: 6 }, children: [
+    /* @__PURE__ */ jsxs24("label", { style: S.sub, children: [
+      /* @__PURE__ */ jsx24(Checkbox9, { checked: st.enabled, onCheckedChange: cambiar }),
       lang === "en" ? " Scan bridge (WoWForeverBridge addon) · keeps every scan in a daily journal" : " Puente de escaneos (addon WoWForeverBridge) · guarda cada escaneo en un diario por día"
     ] }),
-    /* @__PURE__ */ jsxs23("p", { "data-testid": "bridge-status", style: S.sub, children: [
+    /* @__PURE__ */ jsxs24("p", { "data-testid": "bridge-status", style: S.sub, children: [
       lang === "en" ? "Bridge: " : "Puente: ",
       st.status,
       st.entries ? ` · ${st.entries} ${lang === "en" ? "day(s)" : "día(s)"} · ${st.items} ${lang === "en" ? "observations" : "observaciones"}` : "",
@@ -85408,11 +86012,11 @@ function PuenteEstado({ puente, lang }) {
   ] });
 }
 function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, estado, recargar, perfil, lang }) {
-  const sync = useMemo19(() => sincronizador || createMarketSync(ctx, almacen), [sincronizador, ctx, almacen]);
-  const [auto, setAuto] = useState16(sync.getState());
-  useEffect10(() => sync.subscribe(setAuto), [sync]);
-  const [tsmState, setTsmState] = useState16(() => ventas?.getState() || { snapshot: null });
-  useEffect10(() => ventas?.subscribe(setTsmState), [ventas]);
+  const sync = useMemo20(() => sincronizador || createMarketSync(ctx, almacen), [sincronizador, ctx, almacen]);
+  const [auto, setAuto] = useState17(sync.getState());
+  useEffect11(() => sync.subscribe(setAuto), [sync]);
+  const [tsmState, setTsmState] = useState17(() => ventas?.getState() || { snapshot: null });
+  useEffect11(() => ventas?.subscribe(setTsmState), [ventas]);
   const tsmSnapshot = tsmState?.snapshot || null;
   const cambiarAuto = async () => {
     try {
@@ -85424,46 +86028,46 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
   };
   const mercado = estado?.market;
   const historial = estado?.history;
-  const snapshot = useMemo19(() => snapshotVisible(mercado, historial), [mercado, historial]);
-  const [mensaje, setMensaje] = useState16("");
-  const [importando, setImportando] = useState16(false);
-  const [confirmBorrar, setConfirmBorrar] = useState16(false);
-  const [realmName, setRealmName] = useState16("");
-  const [realmChoice, setRealmChoice] = useState16("");
+  const snapshot = useMemo20(() => snapshotVisible(mercado, historial), [mercado, historial]);
+  const [mensaje, setMensaje] = useState17("");
+  const [importando, setImportando] = useState17(false);
+  const [confirmBorrar, setConfirmBorrar] = useState17(false);
+  const [realmName, setRealmName] = useState17("");
+  const [realmChoice, setRealmChoice] = useState17("");
   const realmId = (r) => snapshot?.realms.filter((x) => x.name === r.name).length > 1 ? JSON.stringify([import_market_identity2.default.identityKey(r.identity), r.name]) : r.name;
-  const [busqueda, setBusqueda] = useState16("");
-  const [soloRecientes, setSoloRecientes] = useState16(false);
-  const [conFuente, setConFuente] = useState16(false);
-  const [soloFarmable, setSoloFarmable] = useState16(false);
-  const [soloOfertas, setSoloOfertas] = useState16(false);
-  const [orden, setOrden] = useState16("precio");
-  const [sub, setSub] = useState16("ofertas");
-  const [pagina, setPagina] = useState16(0);
-  const [detalleKey, setDetalleKey] = useState16(null);
-  const [farmGuardado, setFarmGuardado] = useState16(null);
+  const [busqueda, setBusqueda] = useState17("");
+  const [soloRecientes, setSoloRecientes] = useState17(false);
+  const [conFuente, setConFuente] = useState17(false);
+  const [soloFarmable, setSoloFarmable] = useState17(false);
+  const [soloOfertas, setSoloOfertas] = useState17(false);
+  const [orden, setOrden] = useState17("precio");
+  const [sub, setSub] = useState17("ofertas");
+  const [pagina, setPagina] = useState17(0);
+  const [detalleKey, setDetalleKey] = useState17(null);
+  const [farmGuardado, setFarmGuardado] = useState17(null);
   const fileRef = useRef3(null);
   const revM = useRef3(0);
   const revH = useRef3(0);
-  const [scopesMemoria, setScopesMemoria] = useState16([]);
-  const [scopeA, setScopeA] = useState16("");
-  const [scopeB, setScopeB] = useState16("");
-  const [errorFuente, setErrorFuente] = useState16("");
-  const [bloqueoV2, setBloqueoV2] = useState16("");
-  const [ultimaFuente, setUltimaFuente] = useState16("");
-  const [guardandoV2, setGuardandoV2] = useState16(false);
-  const [confirmGuardarV2, setConfirmGuardarV2] = useState16(false);
-  const [confirmRollback, setConfirmRollback] = useState16(false);
-  const [exportandoCli, setExportandoCli] = useState16(false);
-  const [exportCli, setExportCli] = useState16(null);
-  const [comision, setComision] = useState16({
+  const [scopesMemoria, setScopesMemoria] = useState17([]);
+  const [scopeA, setScopeA] = useState17("");
+  const [scopeB, setScopeB] = useState17("");
+  const [errorFuente, setErrorFuente] = useState17("");
+  const [bloqueoV2, setBloqueoV2] = useState17("");
+  const [ultimaFuente, setUltimaFuente] = useState17("");
+  const [guardandoV2, setGuardandoV2] = useState17(false);
+  const [confirmGuardarV2, setConfirmGuardarV2] = useState17(false);
+  const [confirmRollback, setConfirmRollback] = useState17(false);
+  const [exportandoCli, setExportandoCli] = useState17(false);
+  const [exportCli, setExportCli] = useState17(null);
+  const [comision, setComision] = useState17({
     capital: { bps: "", verificada: false, etiqueta: "", dia: "" },
     neutral: { bps: "", verificada: false, etiqueta: "", dia: "" }
   });
-  useEffect10(() => {
+  useEffect11(() => {
     revM.current = estado?.revision ?? 0;
     revH.current = estado?.history?.revision ?? 0;
   }, [estado]);
-  useEffect10(() => {
+  useEffect11(() => {
     let vivo = true;
     Promise.resolve(ctx?.storage?.get?.("farm-settings")).then((v) => {
       if (vivo) setFarmGuardado(v && typeof v === "object" ? v : {});
@@ -85474,7 +86078,7 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
       vivo = false;
     };
   }, [ctx]);
-  useEffect10(() => {
+  useEffect11(() => {
     if (!snapshot) {
       if (realmName) setRealmName("");
       return;
@@ -85485,14 +86089,14 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     setRealmName(preferido);
   }, [snapshot, perfil?.reino, mercado?.realm, realmName]);
   const realm = (snapshot?.realms || []).find((r) => realmId(r) === realmChoice) || snapshot?.realms?.find((r) => r.name === realmName) || null;
-  const items = useMemo19(() => realm?.items || [], [realm]);
+  const items = useMemo20(() => realm?.items || [], [realm]);
   const nivel = perfil?.nivel || 12;
-  const guia = useMemo19(() => guiaCurada(perfil), [perfil]);
-  const motorProfile = useMemo19(() => {
+  const guia = useMemo20(() => guiaCurada(perfil), [perfil]);
+  const motorProfile = useMemo20(() => {
     const hub = hubZonesDe(nivel, guia?.datos?.routes, D.zonas, perfil?.faccion);
     return perfilMotor(perfil, hub);
   }, [perfil, guia, nivel]);
-  const settings = useMemo19(() => ajustesFarm(perfil, farmGuardado), [perfil, farmGuardado]);
+  const settings = useMemo20(() => ajustesFarm(perfil, farmGuardado), [perfil, farmGuardado]);
   const guardarFarm = async (nuevo) => {
     const normalizado = ajustesFarm(perfil, nuevo);
     setFarmGuardado(normalizado);
@@ -85501,10 +86105,10 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     } catch {
     }
   };
-  const farmSync = useMemo19(() => farmeo || createFarmSync(ctx, sync), [farmeo, ctx, sync]);
-  const [farmState, setFarmState] = useState16(() => farmSync.getState());
-  useEffect10(() => farmSync.subscribe(setFarmState), [farmSync]);
-  useEffect10(() => {
+  const farmSync = useMemo20(() => farmeo || createFarmSync(ctx, sync), [farmeo, ctx, sync]);
+  const [farmState, setFarmState] = useState17(() => farmSync.getState());
+  useEffect11(() => farmSync.subscribe(setFarmState), [farmSync]);
+  useEffect11(() => {
     if (!farmeo) {
       void farmSync.restore().then(() => farmSync.read());
     }
@@ -85513,11 +86117,13 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
   const abiertaFarm = farmState.abierta || null;
   const lecturaFarm = farmState.lectura || null;
   const leerFarm = useCallback(() => farmSync.read(), [farmSync]);
-  const estiloFarm = useMemo19(() => perfilJugador(sesionesFarm, D.dropData, { nivel }), [sesionesFarm, nivel]);
-  const observadosFarm = useMemo19(() => observados(sesionesFarm), [sesionesFarm]);
+  const casas = useCasas(ctx, puente);
+  const comparacionCasas = useComparacionCasas(casas.store, casas.comision);
+  const estiloFarm = useMemo20(() => perfilJugador(sesionesFarm, D.dropData, { nivel }), [sesionesFarm, nivel]);
+  const observadosFarm = useMemo20(() => observados(sesionesFarm), [sesionesFarm]);
   const reinoVentas = realm?.name ?? realmName;
-  const ventasFarm = useMemo19(() => ventasPorDia(tsmSnapshot, { reino: reinoVentas }), [tsmSnapshot, reinoVentas]);
-  const planCtx = useMemo19(() => contextoFarmeo({
+  const ventasFarm = useMemo20(() => ventasPorDia(tsmSnapshot, { reino: reinoVentas }), [tsmSnapshot, reinoVentas]);
+  const planCtx = useMemo20(() => contextoFarmeo({
     perfil,
     settings,
     items,
@@ -85526,7 +86132,7 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     observados: observadosFarm,
     marketKey: `${snapshot?.importedAt || ""}|${realm ? realmId(realm) : realmName}`
   }), [perfil, settings, items, ventasFarm, estiloFarm, observadosFarm, snapshot?.importedAt, realm, realmName]);
-  const indiceFarm = useMemo19(() => {
+  const indiceFarm = useMemo20(() => {
     if (!items.length) return null;
     try {
       return FarmPlan.itemIndex(planCtx);
@@ -85548,8 +86154,8 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     }
     return dcache.current.map.get(item3.sourceKey);
   }, [dkey]);
-  const textos = useMemo19(() => textosBusqueda(items, CATALOGO2, D.items, D.dungeons), [items]);
-  const visibles = useMemo19(() => {
+  const textos = useMemo20(() => textosBusqueda(items, CATALOGO2, D.items, D.dungeons), [items]);
+  const visibles = useMemo20(() => {
     const filtrados = filtrarMercado(items, {
       textos,
       q: busqueda,
@@ -85571,16 +86177,16 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
   const paginas = Math.max(1, Math.ceil(visibles.length / PAGE_SIZE));
   const paginaSegura = Math.min(pagina, paginas - 1);
   const paginaItems = visibles.slice(paginaSegura * PAGE_SIZE, (paginaSegura + 1) * PAGE_SIZE);
-  const detalle = useMemo19(() => items.find((i) => i.sourceKey === detalleKey) || null, [items, detalleKey]);
-  const detalleMetrica = useMemo19(() => detalle ? metricOf(detalle) : null, [detalle, metricOf]);
-  const detalleDeal = useMemo19(() => detalle ? dealOf(detalle) : null, [detalle, dealOf]);
-  const resumenPerfilMercado = useMemo19(() => perfilParaAgente(perfil, D.personaje, {}, lang), [perfil, lang]);
-  const procedenciaMercado = useMemo19(() => [
+  const detalle = useMemo20(() => items.find((i) => i.sourceKey === detalleKey) || null, [items, detalleKey]);
+  const detalleMetrica = useMemo20(() => detalle ? metricOf(detalle) : null, [detalle, metricOf]);
+  const detalleDeal = useMemo20(() => detalle ? dealOf(detalle) : null, [detalle, dealOf]);
+  const resumenPerfilMercado = useMemo20(() => perfilParaAgente(perfil, D.personaje, {}, lang), [perfil, lang]);
+  const procedenciaMercado = useMemo20(() => [
     "Auctionator.lua (importación del cliente)",
     "importado: " + (snapshot?.importedAt ? String(snapshot.importedAt) : "fecha desconocida"),
     "DB " + (snapshot?.sourceVersion || "?")
   ], [snapshot]);
-  const snapshotDavi = useMemo19(() => !detalle ? null : construirContextoMercado({
+  const snapshotDavi = useMemo20(() => !detalle ? null : construirContextoMercado({
     item: detalle,
     realm: realmName,
     available: ofertaMaximaDe(detalle),
@@ -85591,22 +86197,22 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     resumenPerfil: resumenPerfilMercado,
     procedencia: procedenciaMercado
   }), [detalle, realmName, snapshot, lang, resumenPerfilMercado, procedenciaMercado]);
-  const fres = useMemo19(() => frescura(realm ? { ...snapshot, realms: [realm] } : snapshot, realmName), [snapshot, realmName, realm]);
-  const histInfo = useMemo19(() => infoHistorial(historial?.store), [historial]);
+  const fres = useMemo20(() => frescura(realm ? { ...snapshot, realms: [realm] } : snapshot, realmName), [snapshot, realmName, realm]);
+  const histInfo = useMemo20(() => infoHistorial(historial?.store), [historial]);
   const esLegacy = !!(estado?.legacyMarket || mercado?.snapshot?.schemaVersion === 1 || mercado?.snapshot?.realms?.some((r) => r.identity?.provenance?.confidence !== "verified"));
-  const scopes = useMemo19(() => {
+  const scopes = useMemo20(() => {
     const mapa = /* @__PURE__ */ new Map();
     for (const s of [...scopesDeSnapshot(mercado?.snapshot, "guardado"), ...scopesMemoria]) mapa.set(s.key, s);
     return [...mapa.values()];
   }, [mercado?.snapshot, scopesMemoria]);
-  useEffect10(() => {
+  useEffect11(() => {
     const claves = scopes.map((s) => s.key);
     setScopeA((prev) => claves.includes(prev) ? prev : claves[0] || "");
     setScopeB((prev) => claves.includes(prev) && prev !== claves[0] ? prev : claves.find((k) => k !== claves[0]) || "");
   }, [scopes]);
   const scopeAObj = scopes.find((s) => s.key === scopeA) || null;
   const scopeBObj = scopes.find((s) => s.key === scopeB) || null;
-  const comisiones = useMemo19(() => {
+  const comisiones = useMemo20(() => {
     const out = {};
     for (const [lado, scope] of [["capital", scopeAObj], ["neutral", scopeBObj]]) {
       const ch = scope?.identity?.postingChannel;
@@ -85618,7 +86224,7 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     }
     return out;
   }, [comision, scopeAObj, scopeBObj]);
-  const resultadoCmp = useMemo19(() => {
+  const resultadoCmp = useMemo20(() => {
     if (!scopeAObj || !scopeBObj) {
       return { status: "blocked", reasons: [esLegacy ? "unknown-provenance-legacy" : "missing-two-scopes"], rows: [], coverage: {}, liquidityClaim: null };
     }
@@ -85643,7 +86249,7 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
       return { status: "blocked", reasons: ["invalid-comparison-input"], rows: [], coverage: {}, liquidityClaim: null };
     }
   }, [scopeAObj, scopeBObj, comisiones, esLegacy]);
-  const ctxCmp = useMemo19(() => construirContextoComparacionCapitalNeutral({ resultado: resultadoCmp, lang }), [resultadoCmp, lang]);
+  const ctxCmp = useMemo20(() => construirContextoComparacionCapitalNeutral({ resultado: resultadoCmp, lang }), [resultadoCmp, lang]);
   const esSerieUnica = resultadoCmp.status === "single-pool";
   const rollbackDisponible = !!(estado?.market?.snapshot?.schemaVersion === 2 && typeof almacen?.rollbackToBackup === "function");
   const cargarFuente = async (e) => {
@@ -85653,8 +86259,8 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
     setErrorFuente("");
     setBloqueoV2("");
     try {
-      const texto3 = await f.text();
-      const snap = parsearFuenteAislada(texto3);
+      const texto4 = await f.text();
+      const snap = parsearFuenteAislada(texto4);
       const nuevos = scopesDeSnapshot(snap, "memoria");
       if (!nuevos.length) throw new Error("sin-ambitos-verificados");
       setScopesMemoria((prev) => {
@@ -85662,14 +86268,14 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
         for (const s of nuevos) mapa.set(s.key, s);
         return [...mapa.values()];
       });
-      setUltimaFuente(texto3);
-      setMensaje(cp4(
+      setUltimaFuente(texto4);
+      setMensaje(cp5(
         lang,
         `Observación aislada cargada (${nuevos.length} ámbito(s)). Etiqueta declarada y validada por esquema; no acredita datos del juego.`,
         `Isolated observation loaded (${nuevos.length} scope(s)). Label declared and schema-validated; it does not accredit game data.`
       ));
     } catch {
-      setErrorFuente(cp4(
+      setErrorFuente(cp5(
         lang,
         "No se cargó: no hay un adaptador verificado para acreditar esta fuente. No se marcó como fuente acreditada.",
         "Not loaded: no verified adapter is available to accredit this source. It was not marked as an accredited source."
@@ -85692,11 +86298,11 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
       const estadoSync = sync.getState?.() || {};
       if (estadoSync.status === "blocked" || r?.status === "blocked") {
         const reason = r?.reason || estadoSync.reason || "unknown-provenance";
-        setBloqueoV2(`${cp4(lang, "Importación bloqueada", "Import blocked")}: ${motivo(reason, lang)}`);
+        setBloqueoV2(`${cp5(lang, "Importación bloqueada", "Import blocked")}: ${motivo(reason, lang)}`);
       } else if (r?.status !== "ok") {
-        setBloqueoV2(`${cp4(lang, "No se guardó", "Not saved")}: ${r?.error || "save"}`);
+        setBloqueoV2(`${cp5(lang, "No se guardó", "Not saved")}: ${r?.error || "save"}`);
       } else {
-        setMensaje(cp4(
+        setMensaje(cp5(
           lang,
           "Observación aislada guardada como esquema v2 con respaldo. Sigue siendo un escenario, no una prueba del juego.",
           "Isolated observation saved as v2 schema with a backup. It is still a scenario, not game proof."
@@ -85704,7 +86310,7 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
         recargar();
       }
     } catch (e) {
-      setBloqueoV2(`${cp4(lang, "No se guardó", "Not saved")}: ${e?.message || String(e)}`);
+      setBloqueoV2(`${cp5(lang, "No se guardó", "Not saved")}: ${e?.message || String(e)}`);
     } finally {
       setGuardandoV2(false);
     }
@@ -85725,14 +86331,14 @@ function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farmeo, est
       setUltimaFuente("");
       setScopeA("");
       setScopeB("");
-      setMensaje(cp4(
+      setMensaje(cp5(
         lang,
         "Respaldo previo a v2 restaurado. Se recargaron los precios guardados antes de la migración.",
         "Pre-v2 backup restored. Prices saved before the migration were reloaded."
       ));
       recargar();
     } catch {
-      setMensaje(cp4(
+      setMensaje(cp5(
         lang,
         "No se pudo restaurar el respaldo. Revisá los datos guardados antes de seguir.",
         "Could not restore the backup. Check saved data before continuing."
@@ -85842,15 +86448,15 @@ rcado.errorCarpeta", { msg: r?.message ? ` (${r.message})` : "" }));
       setImportando(false);
     }
   };
-  const barraSub = /* @__PURE__ */ jsx23("div", { style: { padding: "6px 0" }, "data-testid": "mercado-sub", children: /* @__PURE__ */ jsx23(SegmentedControl4, { value: sub, onChange: setSub, options: [
+  const barraSub = /* @__PURE__ */ jsx24("div", { style: { padding: "6px 0" }, "data-testid": "mercado-sub", children: /* @__PURE__ */ jsx24(SegmentedControl5, { value: sub, onChange: setSub, options: [
     { id: "ofertas", label: t(lang, "mercado.sub.ofertas") },
     { id: "subasta", label: t(lang, "subasta.titulo") }
   ] }) });
   if (sub === "subasta") {
-    return /* @__PURE__ */ jsx23("div", { style: S.pagina, children: /* @__PURE__ */ jsxs23("div", { style: S.cuerpo, children: [
+    return /* @__PURE__ */ jsx24("div", { style: S.pagina, children: /* @__PURE__ */ jsxs24("div", { style: S.cuerpo, children: [
       barraSub,
-      /* @__PURE__ */ jsx23(VistaSubastaPawn, { ctx, mercado, historial, perfil, lang }),
-      /* @__PURE__ */ jsx23(TarjetaPawn, { ctx, lang, perfil, puente })
+      /* @__PURE__ */ jsx24(VistaSubastaPawn, { ctx, mercado, historial, perfil, lang }),
+      /* @__PURE__ */ jsx24(TarjetaPawn, { ctx, lang, perfil, puente })
     ] }) });
   }
   const fuenteResumen = (item3) => {
@@ -85867,37 +86473,37 @@ a")}`;
   };
   const farmCell = (item3) => {
     const m = metricOf(item3);
-    if (!m || item3.itemId == null) return /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: t(lang, "mercado.farmeo.sinId") });
+    if (!m || item3.itemId == null) return /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: t(lang, "mercado.farmeo.sinId") });
     if (m.farmable && m.best) {
       const f = m.best;
-      return /* @__PURE__ */ jsxs23("span", { "data-farm-camp": true, style: { whiteSpace: "normal", overflowWrap: "anywhere" }, children: [
-        /* @__PURE__ */ jsx23(NombreCampamento, { f, lang }),
+      return /* @__PURE__ */ jsxs24("span", { "data-farm-camp": true, style: { whiteSpace: "normal", overflowWrap: "anywhere" }, children: [
+        /* @__PURE__ */ jsx24(NombreCampamento, { f, lang }),
         " · ~",
         oro(f.gph),
         "/h ",
-        cp4(lang, "el campamento", "the camp"),
+        cp5(lang, "el campamento", "the camp"),
         " · ",
         pct2(f.itemShare),
         " ",
-        cp4(lang, "este ítem", "this item"),
+        cp5(lang, "este ítem", "this item"),
         " · ~",
         f.itemPerHour.toFixed(1),
         "/h",
         " ",
-        /* @__PURE__ */ jsx23(Chip, { color: C.verde, children: t(lang, "mercado.farmeo.farmeable") }),
-        m.farms.length > 1 ? /* @__PURE__ */ jsxs23("span", { style: S.etiqueta, children: [
+        /* @__PURE__ */ jsx24(Chip, { color: C.verde, children: t(lang, "mercado.farmeo.farmeable") }),
+        m.farms.length > 1 ? /* @__PURE__ */ jsxs24("span", { style: S.etiqueta, children: [
           " · +",
           m.farms.length - 1,
           " ",
-          cp4(lang, "campamentos", "camps")
+          cp5(lang, "campamentos", "camps")
         ] }) : null
       ] });
     }
     const dd = D.dropData?.items?.[String(item3.itemId)];
-    if (dd) return /* @__PURE__ */ jsxs23(Fragment18, { children: [
+    if (dd) return /* @__PURE__ */ jsxs24(Fragment19, { children: [
       t(lang, "mercado.farmeo.noFar"),
       " (",
-      cp4(lang, "sin campamento elegible para tu nivel y facción", "no eligible camp for your level and faction"),
+      cp5(lang, "sin campamento elegible para tu nivel y facción", "no eligible camp for your level and faction"),
       ")"
     ] });
     return t(lang, "mercado.farmeo.sinDato");
@@ -85923,7 +86529,7 @@ a")}`;
       }
       const n = Object.keys(valores).length;
       if (!n) {
-        setExportCli({ ok: false, error: cp4(
+        setExportCli({ ok: false, error: cp5(
           lang,
           "el reino seleccionado no tiene precios con ID de ítem válido.",
           "the selected realm has no prices with a valid item ID."
@@ -85934,7 +86540,7 @@ a")}`;
       const wrote = await ctx.files.writeText("data", "precios-cli.json", body);
       if (!wrote?.ok) throw new Error(wrote?.message || wrote?.error || "io-error");
       const read = await ctx.files.readText("data", "precios-cli.json");
-      if (!read?.ok || read.text !== body) throw new Error(cp4(
+      if (!read?.ok || read.text !== body) throw new Error(cp5(
         lang,
         "no se confirmó la escritura del archivo.",
         "the file write was not confirmed."
@@ -85946,33 +86552,33 @@ a")}`;
       setExportandoCli(false);
     }
   };
-  return /* @__PURE__ */ jsx23("div", { style: S.pagina, children: /* @__PURE__ */ jsxs23("div", { style: S.cuerpo, children: [
+  return /* @__PURE__ */ jsx24("div", { style: S.pagina, children: /* @__PURE__ */ jsxs24("div", { style: S.cuerpo, children: [
     barraSub,
-    /* @__PURE__ */ jsxs23("div", { "data-testid": "market-sources", style: { display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start", minWidth: 0 }, children: [
-      /* @__PURE__ */ jsxs23("div", { "data-testid": "auctionator-panel", style: { display: "flex", flexDirection: "column", gap: 12, flex: "1 1 560px", minWidth: 0, maxWidth: "100%" }, children: [
-        /* @__PURE__ */ jsxs23(Tarjeta, { titulo: t(lang, "mercado.scan.titulo"), extra: /* @__PURE__ */ jsx23("span", { style: S.chip, children: t(lang, "mercado.tusDatos") }), children: [
-          /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-            /* @__PURE__ */ jsx23(Button10, { onClick: () => leerCarpeta(false), disabled: importando, children: t(lang, "mercado.leer") }),
-            /* @__PURE__ */ jsx23(Button10, { variant: "outline", onClick: () => leerCarpeta(true), disabled: importando, children: t(lang, "mercado.otra") }),
-            /* @__PURE__ */ jsx23(Button10, { variant: "outline", onClick: () => fileRef.current?.click(), disabled: importando, children: t(lang, "mercado.archivo") }),
-            /* @__PURE__ */ jsx23("input", { ref: fileRef, type: "file", accept: ".lua", onChange: onArchivo, style: { display: "none" } }),
-            /* @__PURE__ */ jsx23(Button10, { variant: "outline", onClick: borrar, disabled: importando || !snapshot, children: confirmBorrar ? t(lang, "mercado.borrarSi") : t(lang, "mercado.borrar") }),
-            /* @__PURE__ */ jsx23(
-              Button10,
+    /* @__PURE__ */ jsxs24("div", { "data-testid": "market-sources", style: { display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start", minWidth: 0 }, children: [
+      /* @__PURE__ */ jsxs24("div", { "data-testid": "auctionator-panel", style: { display: "flex", flexDirection: "column", gap: 12, flex: "1 1 560px", minWidth: 0, maxWidth: "100%" }, children: [
+        /* @__PURE__ */ jsxs24(Tarjeta, { titulo: t(lang, "mercado.scan.titulo"), extra: /* @__PURE__ */ jsx24("span", { style: S.chip, children: t(lang, "mercado.tusDatos") }), children: [
+          /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
+            /* @__PURE__ */ jsx24(Button11, { onClick: () => leerCarpeta(false), disabled: importando, children: t(lang, "mercado.leer") }),
+            /* @__PURE__ */ jsx24(Button11, { variant: "outline", onClick: () => leerCarpeta(true), disabled: importando, children: t(lang, "mercado.otra") }),
+            /* @__PURE__ */ jsx24(Button11, { variant: "outline", onClick: () => fileRef.current?.click(), disabled: importando, children: t(lang, "mercado.archivo") }),
+            /* @__PURE__ */ jsx24("input", { ref: fileRef, type: "file", accept: ".lua", onChange: onArchivo, style: { display: "none" } }),
+            /* @__PURE__ */ jsx24(Button11, { variant: "outline", onClick: borrar, disabled: importando || !snapshot, children: confirmBorrar ? t(lang, "mercado.borrarSi") : t(lang, "mercado.borrar") }),
+            /* @__PURE__ */ jsx24(
+              Button11,
               {
                 variant: "outline",
                 "data-testid": "export-cli",
                 onClick: exportarPreciosCli,
                 disabled: importando || exportandoCli || !snapshot || !realm,
-                children: exportandoCli ? cp4(lang, "Exportando…", "Exporting…") : cp4(lang, "Exportar precios para el CLI", "Export prices for CLI")
+                children: exportandoCli ? cp5(lang, "Exportando…", "Exporting…") : cp5(lang, "Exportar precios para el CLI", "Export prices for CLI")
               }
             )
           ] }),
-          /* @__PURE__ */ jsxs23("label", { style: S.sub, children: [
-            /* @__PURE__ */ jsx23(Checkbox9, { checked: auto.enabled, onCheckedChange: cambiarAuto, disabled: importando }),
+          /* @__PURE__ */ jsxs24("label", { style: S.sub, children: [
+            /* @__PURE__ */ jsx24(Checkbox9, { checked: auto.enabled, onCheckedChange: cambiarAuto, disabled: importando }),
             lang === "en" ? " Automatic tracking · every 30 s while Hermes is open" : " Seguimiento automático · cada 30 s con Hermes abierto"
           ] }),
-          /* @__PURE__ */ jsxs23("p", { "data-testid": "auctionator-auto-status", style: S.sub, children: [
+          /* @__PURE__ */ jsxs24("p", { "data-testid": "auctionator-auto-status", style: S.sub, children: [
             lang === "en" ? "Automatic status: " : "Estado automático: ",
             auto.status,
             auto.checkedAt ? ` · ${fmtFecha(auto.checkedAt)}` : "",
@@ -85980,41 +86586,41 @@ a")}`;
             auto.error && !auto.message ? ` · ${auto.error}` : "",
             auto.histOk === false ? lang === "en" ? " · History pending; will retry." : " · Historial pendiente; se reintentará." : ""
           ] }),
-          puente && /* @__PURE__ */ jsx23(PuenteEstado, { puente, lang }),
-          /* @__PURE__ */ jsx23("p", { style: S.sub, children: lang === "en" ? "Grant WTF/Account/<account>/SavedVariables once (a parent folder only if the bounded search can complete). Not Interface\
+          puente && /* @__PURE__ */ jsx24(PuenteEstado, { puente, lang }),
+          /* @__PURE__ */ jsx24("p", { style: S.sub, children: lang === "en" ? "Grant WTF/Account/<account>/SavedVariables once (a parent folder only if the bounded search can complete). Not Interface\
 /AddOns. After an in-game scan, use /reload or log out to write prices to disk. Changing tabs does not stop tracking." : "Autoriza una vez WTF/Account/<cuenta>/SavedVariables (una carpeta superior sol\
 o si la búsqueda acotada puede completarse). No Interface/AddOns. Tras escanear en el juego, usa /reload o cierra sesión para guardar los precios en disco. Cambiar de pestaña no detiene el seguimiento\
 ." }),
-          /* @__PURE__ */ jsx23("p", { role: "status", "aria-live": "polite", style: { ...S.sub, margin: 0 }, children: mensaje || (snapshot ? t(lang, "mercado.restaurado") : t(lang, "mercado.vacio.sc\
+          /* @__PURE__ */ jsx24("p", { role: "status", "aria-live": "polite", style: { ...S.sub, margin: 0 }, children: mensaje || (snapshot ? t(lang, "mercado.restaurado") : t(lang, "mercado.vacio.sc\
 an")) }),
-          snapshot && fres && /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: C.texto2 }, children: [
-            /* @__PURE__ */ jsxs23("span", { children: [
+          snapshot && fres && /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: C.texto2 }, children: [
+            /* @__PURE__ */ jsxs24("span", { children: [
               t(lang, "mercado.frescura.importado"),
               ": ",
               fmtFecha(fres.importedAt)
             ] }),
-            /* @__PURE__ */ jsxs23("span", { children: [
+            /* @__PURE__ */ jsxs24("span", { children: [
               t(lang, "mercado.frescura.max"),
               ": ",
               fres.fechaMax || "—",
               fres.diasDesde != null ? ` (${t(lang, "mercado.frescura.hace", { dias: fres.diasDesde })})` : ""
             ] }),
-            histInfo.days > 0 && /* @__PURE__ */ jsx23("span", { children: t(lang, "mercado.frescura.hist", { dias: histInfo.days, entradas: histInfo.entries }) })
+            histInfo.days > 0 && /* @__PURE__ */ jsx24("span", { children: t(lang, "mercado.frescura.hist", { dias: histInfo.days, entradas: histInfo.entries }) })
           ] }),
-          exportCli && /* @__PURE__ */ jsx23("div", { "data-testid": "export-cli-estado", role: "status", "aria-live": "polite", style: { ...S.sub, marginTop: 8 }, children: exportCli.ok ? /* @__PURE__ */ jsxs23(
-          Fragment18, { children: [
-            /* @__PURE__ */ jsxs23("span", { style: { color: C.verde }, children: [
+          exportCli && /* @__PURE__ */ jsx24("div", { "data-testid": "export-cli-estado", role: "status", "aria-live": "polite", style: { ...S.sub, marginTop: 8 }, children: exportCli.ok ? /* @__PURE__ */ jsxs24(
+          Fragment19, { children: [
+            /* @__PURE__ */ jsxs24("span", { style: { color: C.verde }, children: [
               "✓ ",
-              cp4(
+              cp5(
                 lang,
                 `Exportado precios-cli.json · reino ${exportCli.reino} · ${exportCli.n} ítems con precio.`,
                 `Exported precios-cli.json · realm ${exportCli.reino} · ${exportCli.n} priced items.`
               )
             ] }),
-            /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4 }, children: [
-              /* @__PURE__ */ jsx23("code", { style: { fontSize: 11, color: C.texto2 }, children: exportCli.cmd }),
-              /* @__PURE__ */ jsx23(
-                Button10,
+            /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4 }, children: [
+              /* @__PURE__ */ jsx24("code", { style: { fontSize: 11, color: C.texto2 }, children: exportCli.cmd }),
+              /* @__PURE__ */ jsx24(
+                Button11,
                 {
                   variant: "outline",
                   "data-testid": "export-cli-copiar",
@@ -86022,29 +86628,29 @@ an")) }),
                     Promise.resolve(ctx.os.writeClipboard(exportCli.cmd)).catch(() => {
                     });
                   },
-                  children: cp4(lang, "Copiar comando", "Copy command")
+                  children: cp5(lang, "Copiar comando", "Copy command")
                 }
               )
             ] }),
-            /* @__PURE__ */ jsx23("p", { style: { margin: "4px 0 0", fontSize: 11, color: C.texto3 }, children: cp4(
+            /* @__PURE__ */ jsx24("p", { style: { margin: "4px 0 0", fontSize: 11, color: C.texto3 }, children: cp5(
               lang,
               "Queda en la carpeta de datos del plugin (Ajustes → Plugins → revelar carpeta). Formato canónico {valores, reino, fecha} que lee consultar.py maxeo --precios.",
               "Lands in the plugin data folder (Settings → Plugins → reveal folder). Canonical {valores, reino, fecha} format read by consultar.py maxeo --precios."
             ) })
-          ] }) : /* @__PURE__ */ jsxs23("span", { style: { color: C.rojo }, children: [
+          ] }) : /* @__PURE__ */ jsxs24("span", { style: { color: C.rojo }, children: [
             "✗ ",
-            cp4(lang, "No se exportó: ", "Export failed: "),
+            cp5(lang, "No se exportó: ", "Export failed: "),
             exportCli.error
           ] }) }),
-          fres?.aviso && /* @__PURE__ */ jsx23(Aviso, { children: t(lang, "mercado.frescura.aviso") }),
-          (snapshot?.warnings || []).map((w, i) => /* @__PURE__ */ jsxs23("p", { style: S.sub, children: [
+          fres?.aviso && /* @__PURE__ */ jsx24(Aviso, { children: t(lang, "mercado.frescura.aviso") }),
+          (snapshot?.warnings || []).map((w, i) => /* @__PURE__ */ jsxs24("p", { style: S.sub, children: [
             "⚠ ",
             w
           ] }, i)),
-          esLegacy || snapshot && !scopes.length ? /* @__PURE__ */ jsxs23("div", { role: "status", "data-testid": "procedencia-desconocida", style: { ...S.aviso, marginTop: 10 }, children: [
-            /* @__PURE__ */ jsx23("strong", { children: cp4(lang, "Procedencia DESCONOCIDA (UNKNOWN)", "UNKNOWN provenance") }),
+          esLegacy || snapshot && !scopes.length ? /* @__PURE__ */ jsxs24("div", { role: "status", "data-testid": "procedencia-desconocida", style: { ...S.aviso, marginTop: 10 }, children: [
+            /* @__PURE__ */ jsx24("strong", { children: cp5(lang, "Procedencia DESCONOCIDA (UNKNOWN)", "UNKNOWN provenance") }),
             " — ",
-            cp4(
+            cp5(
               lang,
               "Estos precios vienen de Auctionator sin exportador verificado: la región, las reglas, la casa y el canal son desconocidos. No se pueden comparar con otra casa ni usar para recomendar ve\
 ntas.",
@@ -86052,85 +86658,85 @@ ntas.",
 es."
             )
           ] }) : null,
-          /* @__PURE__ */ jsxs23("details", { style: { fontSize: 12 }, children: [
-            /* @__PURE__ */ jsx23("summary", { style: { cursor: "pointer", color: C.texto3 }, children: t(lang, "mercado.privacidad.titulo") }),
-            /* @__PURE__ */ jsx23("p", { style: S.sub, children: t(lang, "mercado.privacidad.texto") })
+          /* @__PURE__ */ jsxs24("details", { style: { fontSize: 12 }, children: [
+            /* @__PURE__ */ jsx24("summary", { style: { cursor: "pointer", color: C.texto3 }, children: t(lang, "mercado.privacidad.titulo") }),
+            /* @__PURE__ */ jsx24("p", { style: S.sub, children: t(lang, "mercado.privacidad.texto") })
           ] })
         ] }),
-        /* @__PURE__ */ jsx23(Tarjeta, { titulo: t(lang, "mercado.aviso.titulo"), children: /* @__PURE__ */ jsx23("p", { style: { ...S.sub, margin: 0 }, children: t(lang, "mercado.aviso.texto") }) }),
-        /* @__PURE__ */ jsxs23(
+        /* @__PURE__ */ jsx24(Tarjeta, { titulo: t(lang, "mercado.aviso.titulo"), children: /* @__PURE__ */ jsx24("p", { style: { ...S.sub, margin: 0 }, children: t(lang, "mercado.aviso.texto") }) }),
+        /* @__PURE__ */ jsxs24(
           Tarjeta,
           {
             titulo: t(lang, "mercado.tabla.titulo"),
-            extra: /* @__PURE__ */ jsx23(Origen, { f: ["cliente-forever", "cmangos-1.12"], lang }),
+            extra: /* @__PURE__ */ jsx24(Origen, { f: ["cliente-forever", "cmangos-1.12"], lang }),
             children: [
-              /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }, children: [
-                /* @__PURE__ */ jsxs23("label", { style: S.campo, children: [
-                  /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: t(lang, "mercado.realm") }),
-                  /* @__PURE__ */ jsxs23(Select4, { value: realm ? realmId(realm) : realmName, onValueChange: (v) => {
+              /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }, children: [
+                /* @__PURE__ */ jsxs24("label", { style: S.campo, children: [
+                  /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: t(lang, "mercado.realm") }),
+                  /* @__PURE__ */ jsxs24(Select4, { value: realm ? realmId(realm) : realmName, onValueChange: (v) => {
                     const r = snapshot.realms.find((r2) => realmId(r2) === v);
                     setRealmChoice(v);
                     setRealmName(r?.name || "");
                     setPagina(0);
                     setDetalleKey(null);
                   }, disabled: !snapshot, children: [
-                    /* @__PURE__ */ jsx23(SelectTrigger4, { "aria-label": t(lang, "mercado.realm"), children: /* @__PURE__ */ jsx23(SelectValue4, { placeholder: "—" }) }),
-                    /* @__PURE__ */ jsx23(SelectContent4, { children: (snapshot?.realms || []).map((r) => /* @__PURE__ */ jsxs23(SelectItem4, { value: realmId(r), children: [
+                    /* @__PURE__ */ jsx24(SelectTrigger4, { "aria-label": t(lang, "mercado.realm"), children: /* @__PURE__ */ jsx24(SelectValue4, { placeholder: "—" }) }),
+                    /* @__PURE__ */ jsx24(SelectContent4, { children: (snapshot?.realms || []).map((r) => /* @__PURE__ */ jsxs24(SelectItem4, { value: realmId(r), children: [
                       r.name,
                       snapshot.realms.filter((x) => x.name === r.name).length > 1 ? ` · ${r.identity?.auctionPool || "UNKNOWN"} · ${r.identity?.postingChannel || "—"}` : ""
                     ] }, realmId(r))) })
                   ] })
                 ] }),
-                /* @__PURE__ */ jsxs23("label", { style: { ...S.campo, flex: 1, minWidth: 220 }, children: [
-                  /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: t(lang, "mercado.buscar") }),
-                  /* @__PURE__ */ jsx23(SearchField2, { value: busqueda, onChange: (v) => {
+                /* @__PURE__ */ jsxs24("label", { style: { ...S.campo, flex: 1, minWidth: 220 }, children: [
+                  /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: t(lang, "mercado.buscar") }),
+                  /* @__PURE__ */ jsx24(SearchField2, { value: busqueda, onChange: (v) => {
                     setBusqueda(v);
                     setPagina(0);
                   }, placeholder: t(lang, "mercado.buscar.ph") })
                 ] }),
-                /* @__PURE__ */ jsxs23("label", { style: S.campo, children: [
-                  /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: t(lang, "mercado.orden") }),
-                  /* @__PURE__ */ jsxs23(Select4, { value: orden, onValueChange: (v) => {
+                /* @__PURE__ */ jsxs24("label", { style: S.campo, children: [
+                  /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: t(lang, "mercado.orden") }),
+                  /* @__PURE__ */ jsxs24(Select4, { value: orden, onValueChange: (v) => {
                     setOrden(v);
                     setPagina(0);
                   }, children: [
-                    /* @__PURE__ */ jsx23(SelectTrigger4, { "aria-label": t(lang, "mercado.orden"), children: /* @__PURE__ */ jsx23(SelectValue4, {}) }),
-                    /* @__PURE__ */ jsx23(SelectContent4, { children: ORDENES.map((o) => /* @__PURE__ */ jsx23(SelectItem4, { value: o, children: t(lang, `mercado.orden.${o}`) }, o)) })
+                    /* @__PURE__ */ jsx24(SelectTrigger4, { "aria-label": t(lang, "mercado.orden"), children: /* @__PURE__ */ jsx24(SelectValue4, {}) }),
+                    /* @__PURE__ */ jsx24(SelectContent4, { children: ORDENES.map((o) => /* @__PURE__ */ jsx24(SelectItem4, { value: o, children: t(lang, `mercado.orden.${o}`) }, o)) })
                   ] })
                 ] })
               ] }),
-              /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }, children: [
-                /* @__PURE__ */ jsx23(Checkbox9, { checked: soloRecientes, onCheckedChange: (v) => {
+              /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }, children: [
+                /* @__PURE__ */ jsx24(Checkbox9, { checked: soloRecientes, onCheckedChange: (v) => {
                   setSoloRecientes(!!v);
                   setPagina(0);
                 } }),
-                /* @__PURE__ */ jsx23("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.recientes") }),
-                /* @__PURE__ */ jsx23(Checkbox9, { checked: conFuente, onCheckedChange: (v) => {
+                /* @__PURE__ */ jsx24("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.recientes") }),
+                /* @__PURE__ */ jsx24(Checkbox9, { checked: conFuente, onCheckedChange: (v) => {
                   setConFuente(!!v);
                   setPagina(0);
                 } }),
-                /* @__PURE__ */ jsxs23("span", { style: { fontSize: 12 }, children: [
+                /* @__PURE__ */ jsxs24("span", { style: { fontSize: 12 }, children: [
                   t(lang, "mercado.f.conFuente"),
                   " (",
                   nivel,
                   ")"
                 ] }),
-                /* @__PURE__ */ jsx23(Checkbox9, { checked: soloFarmable, onCheckedChange: (v) => {
+                /* @__PURE__ */ jsx24(Checkbox9, { checked: soloFarmable, onCheckedChange: (v) => {
                   setSoloFarmable(!!v);
                   setPagina(0);
                 } }),
-                /* @__PURE__ */ jsx23("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.farmeable") }),
-                /* @__PURE__ */ jsx23(Checkbox9, { checked: soloOfertas, onCheckedChange: (v) => {
+                /* @__PURE__ */ jsx24("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.farmeable") }),
+                /* @__PURE__ */ jsx24(Checkbox9, { checked: soloOfertas, onCheckedChange: (v) => {
                   setSoloOfertas(!!v);
                   setPagina(0);
                 } }),
-                /* @__PURE__ */ jsx23("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.ofertas") })
+                /* @__PURE__ */ jsx24("span", { style: { fontSize: 12 }, children: t(lang, "mercado.f.ofertas") })
               ] }),
-              /* @__PURE__ */ jsxs23("details", { style: { fontSize: 12 }, children: [
-                /* @__PURE__ */ jsx23("summary", { style: { cursor: "pointer", color: C.texto3 }, children: t(lang, "mercado.filtros.titulo") }),
-                /* @__PURE__ */ jsx23("p", { style: S.sub, children: t(lang, "mercado.filtros.texto") })
+              /* @__PURE__ */ jsxs24("details", { style: { fontSize: 12 }, children: [
+                /* @__PURE__ */ jsx24("summary", { style: { cursor: "pointer", color: C.texto3 }, children: t(lang, "mercado.filtros.titulo") }),
+                /* @__PURE__ */ jsx24("p", { style: S.sub, children: t(lang, "mercado.filtros.texto") })
               ] }),
-              snapshot && fres && /* @__PURE__ */ jsxs23("p", { style: S.sub, children: [
+              snapshot && fres && /* @__PURE__ */ jsxs24("p", { style: S.sub, children: [
                 t(lang, "mercado.frescura.importado"),
                 ": ",
                 fmtFecha(fres.importedAt),
@@ -86138,27 +86744,27 @@ es."
                 snapshot.sourceVersion,
                 (snapshot.warnings || []).length ? ` · ${snapshot.warnings.length} ${t(lang, "mercado.avisos")}` : ""
               ] }),
-              /* @__PURE__ */ jsx23("p", { role: "status", style: S.etiqueta, children: snapshot ? t(lang, "mercado.contador", { visibles: visibles.length, total: items.length, ordenTxt, pag: paginaSegura +
+              /* @__PURE__ */ jsx24("p", { role: "status", style: S.etiqueta, children: snapshot ? t(lang, "mercado.contador", { visibles: visibles.length, total: items.length, ordenTxt, pag: paginaSegura +
               1, paginas }) : t(lang, "mercado.vacio.scan") }),
-              /* @__PURE__ */ jsx23("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs23("table", { style: S.tabla, children: [
-                /* @__PURE__ */ jsx23("thead", { children: /* @__PURE__ */ jsxs23("tr", { children: [
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.item") }),
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.min") }),
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.dia") }),
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.oferta") }),
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.fuente") }),
-                  /* @__PURE__ */ jsx23("th", { style: S.th, children: t(lang, "mercado.col.farmeo") })
+              /* @__PURE__ */ jsx24("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs24("table", { style: S.tabla, children: [
+                /* @__PURE__ */ jsx24("thead", { children: /* @__PURE__ */ jsxs24("tr", { children: [
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.item") }),
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.min") }),
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.dia") }),
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.oferta") }),
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.fuente") }),
+                  /* @__PURE__ */ jsx24("th", { style: S.th, children: t(lang, "mercado.col.farmeo") })
                 ] }) }),
-                /* @__PURE__ */ jsx23("tbody", { children: !snapshot ? /* @__PURE__ */ jsx23(FilaVacia, { texto: t(lang, "mercado.vacio.scan") }) : !paginaItems.length ? /* @__PURE__ */ jsx23(FilaVacia,
+                /* @__PURE__ */ jsx24("tbody", { children: !snapshot ? /* @__PURE__ */ jsx24(FilaVacia, { texto: t(lang, "mercado.vacio.scan") }) : !paginaItems.length ? /* @__PURE__ */ jsx24(FilaVacia,
                 { texto: t(lang, "mercado.vacio.filtros") }) : paginaItems.map((i) => {
                   const daily = i.history.find((h) => h.day === i.observedDay);
                   const nombreVisible = nombreItem(i, D.items, CATALOGO2, lang) || i.sourceKey;
                   const fuente = fuenteResumen(i);
-                  return /* @__PURE__ */ jsxs23("tr", { children: [
-                    /* @__PURE__ */ jsx23("td", { style: S.td, children: /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 6, alignItems: "flex-start", minWidth: 0 }, children: [
-                      /* @__PURE__ */ jsx23(IconoItem, { id: i.itemId, size: 28, titulo: nombreVisible }),
-                      /* @__PURE__ */ jsxs23("div", { style: { minWidth: 0 }, children: [
-                        /* @__PURE__ */ jsx23(
+                  return /* @__PURE__ */ jsxs24("tr", { children: [
+                    /* @__PURE__ */ jsx24("td", { style: S.td, children: /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 6, alignItems: "flex-start", minWidth: 0 }, children: [
+                      /* @__PURE__ */ jsx24(IconoItem, { id: i.itemId, size: 28, titulo: nombreVisible }),
+                      /* @__PURE__ */ jsxs24("div", { style: { minWidth: 0 }, children: [
+                        /* @__PURE__ */ jsx24(
                           "button",
                           {
                             type: "button",
@@ -86167,35 +86773,35 @@ es."
                             children: nombreVisible
                           }
                         ),
-                        i.itemId == null ? /* @__PURE__ */ jsxs23("div", { style: S.etiqueta, children: [
+                        i.itemId == null ? /* @__PURE__ */ jsxs24("div", { style: S.etiqueta, children: [
                           t(lang, "mercado.variante"),
                           " · ",
                           i.sourceKey
-                        ] }) : /* @__PURE__ */ jsxs23("div", { style: S.etiqueta, title: t(lang, "mercado.clave") + " " + i.sourceKey, children: [
+                        ] }) : /* @__PURE__ */ jsxs24("div", { style: S.etiqueta, title: t(lang, "mercado.clave") + " " + i.sourceKey, children: [
                           "#",
                           i.itemId
                         ] }),
-                        /* @__PURE__ */ jsx23(InsigniaOferta, { deal: dealOf(i), lang })
+                        /* @__PURE__ */ jsx24(InsigniaOferta, { deal: dealOf(i), lang })
                       ] })
                     ] }) }),
-                    /* @__PURE__ */ jsx23("td", { style: S.td, children: /* @__PURE__ */ jsx23(Dinero, { cobre: i.unitPriceCopper }) }),
-                    /* @__PURE__ */ jsxs23("td", { style: S.td, children: [
+                    /* @__PURE__ */ jsx24("td", { style: S.td, children: /* @__PURE__ */ jsx24(Dinero, { cobre: i.unitPriceCopper }) }),
+                    /* @__PURE__ */ jsxs24("td", { style: S.td, children: [
                       fechaDe(i.observedDay) || "—",
-                      /* @__PURE__ */ jsx23("div", { style: S.etiqueta, children: edadTexto(i) })
+                      /* @__PURE__ */ jsx24("div", { style: S.etiqueta, children: edadTexto(i) })
                     ] }),
-                    /* @__PURE__ */ jsx23("td", { style: S.td, children: daily?.available == null ? t(lang, "mercado.det.sinDato") : daily.available }),
-                    /* @__PURE__ */ jsx23("td", { style: { ...S.td, maxWidth: 220 }, children: /* @__PURE__ */ jsx23("div", { title: fuente, style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "\
+                    /* @__PURE__ */ jsx24("td", { style: S.td, children: daily?.available == null ? t(lang, "mercado.det.sinDato") : daily.available }),
+                    /* @__PURE__ */ jsx24("td", { style: { ...S.td, maxWidth: 220 }, children: /* @__PURE__ */ jsx24("div", { title: fuente, style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "\
 nowrap" }, children: fuente }) }),
-                    /* @__PURE__ */ jsx23("td", { style: S.td, children: farmCell(i) })
+                    /* @__PURE__ */ jsx24("td", { style: S.td, children: farmCell(i) })
                   ] }, i.sourceKey);
                 }) })
               ] }) }),
-              snapshot && paginas > 1 && /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [
-                /* @__PURE__ */ jsx23(Button10, { variant: "outline", size: "xs", disabled: paginaSegura === 0, onClick: () => setPagina(paginaSegura - 1), children: t(lang, "mercado.anterior") }),
-                /* @__PURE__ */ jsx23(Button10, { variant: "outline", size: "xs", disabled: paginaSegura + 1 >= paginas, onClick: () => setPagina(paginaSegura + 1), children: t(lang, "mercado.siguient\
+              snapshot && paginas > 1 && /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [
+                /* @__PURE__ */ jsx24(Button11, { variant: "outline", size: "xs", disabled: paginaSegura === 0, onClick: () => setPagina(paginaSegura - 1), children: t(lang, "mercado.anterior") }),
+                /* @__PURE__ */ jsx24(Button11, { variant: "outline", size: "xs", disabled: paginaSegura + 1 >= paginas, onClick: () => setPagina(paginaSegura + 1), children: t(lang, "mercado.siguient\
 e") })
               ] }),
-              /* @__PURE__ */ jsxs23("p", { style: S.sub, children: [
+              /* @__PURE__ */ jsxs24("p", { style: S.sub, children: [
                 t(lang, "mercado.det.cobertura", { addon: CATALOGO2?.source?.addon || t(lang, "mercado.det.sinCatalogo") }),
                 " ",
                 CATALOGO2?.source?.coverage || ""
@@ -86204,26 +86810,42 @@ e") })
           }
         )
       ] }),
-      /* @__PURE__ */ jsx23("div", { style: { flex: "1 1 560px", minWidth: 0, maxWidth: "100%" }, children: /* @__PURE__ */ jsx23(MisVentas, { ventas, auctionSnapshot: snapshot, perfil, lang }) })
+      /* @__PURE__ */ jsx24("div", { style: { flex: "1 1 560px", minWidth: 0, maxWidth: "100%" }, children: /* @__PURE__ */ jsx24(MisVentas, { ventas, auctionSnapshot: snapshot, perfil, lang }) })
     ] }),
-    /* @__PURE__ */ jsxs23(Tarjeta, { titulo: cp4(lang, "Procedencia y ámbitos aislados", "Provenance and isolated scopes"), children: [
-      /* @__PURE__ */ jsx23("p", { style: S.sub, children: cp4(
+    puente ? /* @__PURE__ */ jsx24(
+      TarjetaCasas,
+      {
+        ctx,
+        puente,
+        lang,
+        comparacion: comparacionCasas,
+        comision: casas.comision,
+        setComision: casas.setComision,
+        store: casas.store,
+        error: casas.error,
+        onElegir: (key) => {
+          if (items.some((i) => i.sourceKey === key)) setDetalleKey(key);
+        }
+      }
+    ) : null,
+    /* @__PURE__ */ jsxs24(Tarjeta, { titulo: cp5(lang, "Procedencia y ámbitos aislados", "Provenance and isolated scopes"), children: [
+      /* @__PURE__ */ jsx24("p", { style: S.sub, children: cp5(
         lang,
         "Sin exportador verificado: las etiquetas son declaradas por quien entregó el archivo y validadas por esquema. No prueban la economía del juego, pueden ser sintéticas y nunca se presentan como\
  importación acreditada.",
         "No verified exporter: labels are declared by the file provider and schema-validated. They do not prove the game economy, may be synthetic and are never presented as an accredited import."
       ) }),
-      /* @__PURE__ */ jsxs23("p", { style: S.sub, children: [
-        cp4(lang, "Exportador", "Exporter"),
+      /* @__PURE__ */ jsxs24("p", { style: S.sub, children: [
+        cp5(lang, "Exportador", "Exporter"),
         ": ",
-        verifiedExporter() || cp4(lang, "sin exportador verificado", "no verified exporter"),
+        verifiedExporter() || cp5(lang, "sin exportador verificado", "no verified exporter"),
         " · ",
         classifyAcquisition({ status: "ok" }).warnings.map((w) => motivo(w, lang)).join(" · ")
       ] }),
-      /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }, children: [
-        /* @__PURE__ */ jsxs23("label", { style: { ...S.campo, minWidth: 240 }, children: [
-          /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: cp4(lang, "Observación aislada (archivo .json)", "Isolated observation (.json file)") }),
-          /* @__PURE__ */ jsx23(
+      /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }, children: [
+        /* @__PURE__ */ jsxs24("label", { style: { ...S.campo, minWidth: 240 }, children: [
+          /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: cp5(lang, "Observación aislada (archivo .json)", "Isolated observation (.json file)") }),
+          /* @__PURE__ */ jsx24(
             "input",
             {
               "data-testid": "fuente-aislada",
@@ -86234,58 +86856,63 @@ e") })
             }
           )
         ] }),
-        ultimaFuente ? /* @__PURE__ */ jsx23(Button10, { variant: "outline", onClick: guardarV2, disabled: guardandoV2, children: confirmGuardarV2 ? cp4(lang, "Confirmar guardado v2", "Confirm v2 save") :
-        cp4(lang, "Guardar como v2 (con respaldo)", "Save as v2 (with backup)") }) : null,
-        rollbackDisponible ? /* @__PURE__ */ jsx23(Button10, { variant: "outline", onClick: rollback, children: confirmRollback ? cp4(lang, "Confirmar restauración del respaldo", "Confirm backup rest\
-ore") : cp4(lang, "Restaurar respaldo previo a v2", "Restore pre-v2 backup") }) : null
+        ultimaFuente ? /* @__PURE__ */ jsx24(Button11, { variant: "outline", onClick: guardarV2, disabled: guardandoV2, children: confirmGuardarV2 ? cp5(lang, "Confirmar guardado v2", "Confirm v2 save") :
+        cp5(lang, "Guardar como v2 (con respaldo)", "Save as v2 (with backup)") }) : null,
+        rollbackDisponible ? /* @__PURE__ */ jsx24(Button11, { variant: "outline", onClick: rollback, children: confirmRollback ? cp5(lang, "Confirmar restauración del respaldo", "Confirm backup rest\
+ore") : cp5(lang, "Restaurar respaldo previo a v2", "Restore pre-v2 backup") }) : null
       ] }),
-      errorFuente ? /* @__PURE__ */ jsx23("p", { role: "status", "data-testid": "error-fuente", style: { ...S.aviso, marginTop: 8 }, children: errorFuente }) : null,
-      bloqueoV2 ? /* @__PURE__ */ jsx23("p", { role: "status", "data-testid": "fuente-bloqueada", style: { ...S.aviso, marginTop: 8 }, children: bloqueoV2 }) : null,
-      scopes.length ? /* @__PURE__ */ jsx23("ul", { "data-testid": "identidades-fuente", style: { ...S.sub, marginTop: 8, paddingLeft: 18 }, children: scopes.map((s) => /* @__PURE__ */ jsxs23("li", { style: {
+      errorFuente ? /* @__PURE__ */ jsx24("p", { role: "status", "data-testid": "error-fuente", style: { ...S.aviso, marginTop: 8 }, children: errorFuente }) : null,
+      bloqueoV2 ? /* @__PURE__ */ jsx24("p", { role: "status", "data-testid": "fuente-bloqueada", style: { ...S.aviso, marginTop: 8 }, children: bloqueoV2 }) : null,
+      scopes.length ? /* @__PURE__ */ jsx24("ul", { "data-testid": "identidades-fuente", style: { ...S.sub, marginTop: 8, paddingLeft: 18 }, children: scopes.map((s) => /* @__PURE__ */ jsxs24("li", { style: {
       marginBottom: 4 }, children: [
-        /* @__PURE__ */ jsx23(Chip, { color: C.azul, children: etiquetaCorta(s, lang) }),
+        /* @__PURE__ */ jsx24(Chip, { color: C.azul, children: etiquetaCorta(s, lang) }),
         " — ",
         identidadTexto(s.identity, lang),
         " — ",
-        cp4(lang, "clave de reino opaca", "opaque realm key"),
+        cp5(lang, "clave de reino opaca", "opaque realm key"),
         ": ",
         s.realm
-      ] }, s.key)) }) : /* @__PURE__ */ jsx23("p", { "data-testid": "identidades-fuente", style: S.sub, children: cp4(lang, "Sin ámbitos verificados: la comparación permanece bloqueada.", "No verifi\
+      ] }, s.key)) }) : /* @__PURE__ */ jsx24("p", { "data-testid": "identidades-fuente", style: S.sub, children: cp5(lang, "Sin ámbitos verificados: la comparación permanece bloqueada.", "No verifi\
 ed scopes: comparison stays blocked.") })
     ] }),
-    /* @__PURE__ */ jsx23("div", { "data-testid": "comparacion-card", children: /* @__PURE__ */ jsxs23(Tarjeta, { titulo: cp4(lang, "Comparación capital / neutral (escenario)", "Capital / neutral com\
+    /* @__PURE__ */ jsx24("div", { "data-testid": "comparacion-card", children: /* @__PURE__ */ jsxs24(Tarjeta, { titulo: cp5(lang, "Comparación capital / neutral (escenario)", "Capital / neutral com\
 parison (scenario)"), children: [
-      /* @__PURE__ */ jsx23("p", { style: S.sub, children: cp4(
+      /* @__PURE__ */ jsx24("p", { style: S.sub, children: cp5(
         lang,
         "Solo entre fuentes aisladas verificadas. El resultado no promete venta ni ganancia: es un escenario de precios observados.",
         "Only between verified isolated sources. The result promises no sale or profit: it is a scenario of observed prices."
       ) }),
-      /* @__PURE__ */ jsx23("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" }, children: [["A", scopeA, setScopeA], ["B", scopeB, setScopeB]].map(([lado, valor, setValor]) => /* @__PURE__ */ jsxs23(
+      /* @__PURE__ */ jsx24("p", { "data-testid": "comparacion-ver-casas", style: S.sub, children: cp5(
+        lang,
+        "Para comparar tu facción con la neutral con lo que viste en el juego, usa la tarjeta «¿Dónde vender?» (addon WoWForeverBridge 1.4.0). Esta es para fuentes aisladas importadas a mano.",
+        "To compare your faction with the neutral house using what you saw in-game, use the «Where to sell?» card (WoWForeverBridge addon 1.4.0). This one is for isolated sources imported by hand."
+      ) }),
+      /* @__PURE__ */ jsx24("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" }, children: [["A", scopeA, setScopeA], ["B", scopeB, setScopeB]].map(([lado, valor, setValor]) => /* @__PURE__ */ jsxs24(
       "label", { style: { ...S.campo, flex: 1, minWidth: 220 }, children: [
-        /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: cp4(lang, `Ámbito ${lado} (origen aislado)`, `Scope ${lado} (isolated source)`) }),
-        /* @__PURE__ */ jsxs23(Select4, { value: valor, onValueChange: setValor, disabled: scopes.length < 2, children: [
-          /* @__PURE__ */ jsx23(
+        /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: cp5(lang, `Ámbito ${lado} (origen aislado)`, `Scope ${lado} (isolated source)`) }),
+        /* @__PURE__ */ jsxs24(Select4, { value: valor, onValueChange: setValor, disabled: scopes.length < 2, children: [
+          /* @__PURE__ */ jsx24(
             SelectTrigger4,
             {
               id: `ambito-${lado.toLowerCase()}`,
-              "aria-label": cp4(lang, `Ámbito ${lado} (origen aislado)`, `Scope ${lado} (isolated source)`),
-              children: /* @__PURE__ */ jsx23(SelectValue4, {})
+              "aria-label": cp5(lang, `Ámbito ${lado} (origen aislado)`, `Scope ${lado} (isolated source)`),
+              children: /* @__PURE__ */ jsx24(SelectValue4, {})
             }
           ),
-          /* @__PURE__ */ jsxs23(SelectContent4, { children: [
-            /* @__PURE__ */ jsx23(SelectItem4, { value: "__none__", children: "—" }),
-            scopes.map((s) => /* @__PURE__ */ jsx23(SelectItem4, { value: s.key, children: etiquetaCorta(s, lang) }, s.key))
+          /* @__PURE__ */ jsxs24(SelectContent4, { children: [
+            /* @__PURE__ */ jsx24(SelectItem4, { value: "__none__", children: "—" }),
+            scopes.map((s) => /* @__PURE__ */ jsx24(SelectItem4, { value: s.key, children: etiquetaCorta(s, lang) }, s.key))
           ] })
         ] })
       ] }, lado)) }),
-      /* @__PURE__ */ jsx23("p", { style: { ...S.sub, marginTop: 10 }, children: cp4(
+      /* @__PURE__ */ jsx24("p", { style: { ...S.sub, marginTop: 10 }, children: cp5(
         lang,
         "Comisión: solo si la tasa está verificada y fechada. En blanco, el neto se muestra como escenario; no se asume ningún porcentaje.",
         "Commission: only when the rate is verified and dated. If blank, net is shown as a scenario; no percentage is assumed."
       ) }),
-      ["capital", "neutral"].map((lado) => /* @__PURE__ */ jsxs23("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 4 }, children: [
-        /* @__PURE__ */ jsx23("span", { style: { ...S.etiqueta, minWidth: 64 }, children: lado }),
-        /* @__PURE__ */ jsx23(
+      ["capital", "neutral"].map((lado) => /* @__PURE__ */ jsxs24("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 4 }, children: [
+        /* @__PURE__ */ jsx24("span", { style: { ...S.etiqueta, minWidth: 64 }, children: lado }),
+        /* @__PURE__ */ jsx24(
           "input",
           {
             "data-testid": `comision-${lado}-bps`,
@@ -86299,7 +86926,7 @@ parison (scenario)"), children: [
             onChange: (e) => setComision((c) => ({ ...c, [lado]: { ...c[lado], bps: e.target.value } }))
           }
         ),
-        /* @__PURE__ */ jsx23(
+        /* @__PURE__ */ jsx24(
           Checkbox9,
           {
             "data-testid": `comision-${lado}-verificada`,
@@ -86308,162 +86935,162 @@ parison (scenario)"), children: [
             onCheckedChange: (v) => setComision((c) => ({ ...c, [lado]: { ...c[lado], verificada: v === true } }))
           }
         ),
-        /* @__PURE__ */ jsx23("span", { style: S.etiqueta, children: cp4(lang, "tasa verificada", "verified rate") }),
-        /* @__PURE__ */ jsx23(
+        /* @__PURE__ */ jsx24("span", { style: S.etiqueta, children: cp5(lang, "tasa verificada", "verified rate") }),
+        /* @__PURE__ */ jsx24(
           "input",
           {
             "data-testid": `comision-${lado}-fuente`,
             "aria-label": `comision-${lado}-fuente`,
             value: comision[lado].etiqueta,
-            placeholder: cp4(lang, "etiqueta de la fuente", "source label"),
+            placeholder: cp5(lang, "etiqueta de la fuente", "source label"),
             style: { width: 160 },
             onChange: (e) => setComision((c) => ({ ...c, [lado]: { ...c[lado], etiqueta: e.target.value } }))
           }
         ),
-        /* @__PURE__ */ jsx23(
+        /* @__PURE__ */ jsx24(
           "input",
           {
             "data-testid": `comision-${lado}-dia`,
             "aria-label": `comision-${lado}-dia`,
             type: "number",
             value: comision[lado].dia,
-            placeholder: cp4(lang, "día", "day"),
+            placeholder: cp5(lang, "día", "day"),
             style: { width: 90 },
             onChange: (e) => setComision((c) => ({ ...c, [lado]: { ...c[lado], dia: e.target.value } }))
           }
         )
       ] }, lado)),
-      Number(comision.capital.dia) > hoy() || Number(comision.neutral.dia) > hoy() ? /* @__PURE__ */ jsx23("p", { "data-testid": "comision-futura", style: { ...S.aviso, marginTop: 6 }, children: cp4(
+      Number(comision.capital.dia) > hoy() || Number(comision.neutral.dia) > hoy() ? /* @__PURE__ */ jsx24("p", { "data-testid": "comision-futura", style: { ...S.aviso, marginTop: 6 }, children: cp5(
         lang,
         "Día futuro: la comisión se rechaza y el neto queda como escenario.",
         "Future day: the commission is rejected and net stays a scenario."
       ) }) : null,
-      esSerieUnica ? /* @__PURE__ */ jsx23("p", { "data-testid": "serie-unica", style: { ...S.sub, marginTop: 6 }, children: cp4(
+      esSerieUnica ? /* @__PURE__ */ jsx24("p", { "data-testid": "serie-unica", style: { ...S.sub, marginTop: 6 }, children: cp5(
         lang,
         "Una sola serie de precios: los canales son la misma piscina, no dos fuentes. Sin delta entre ellos.",
         "A single price series: the channels are the same pool, not two sources. No delta between them."
       ) }) : null,
-      resultadoCmp.status === "blocked" ? /* @__PURE__ */ jsxs23("div", { role: "status", "data-testid": "comparacion-bloqueada", style: { ...S.aviso, marginTop: 10 }, children: [
-        /* @__PURE__ */ jsx23("strong", { children: cp4(lang, "Comparación bloqueada", "Comparison blocked") }),
-        /* @__PURE__ */ jsx23("ul", { style: { margin: "6px 0 0", paddingLeft: 18 }, children: (resultadoCmp.reasons || []).map((r, i) => /* @__PURE__ */ jsx23("li", { children: motivo(r, lang) }, i)) }),
-        esLegacy ? /* @__PURE__ */ jsx23("p", { style: { margin: "6px 0 0" }, children: cp4(
+      resultadoCmp.status === "blocked" ? /* @__PURE__ */ jsxs24("div", { role: "status", "data-testid": "comparacion-bloqueada", style: { ...S.aviso, marginTop: 10 }, children: [
+        /* @__PURE__ */ jsx24("strong", { children: cp5(lang, "Comparación bloqueada", "Comparison blocked") }),
+        /* @__PURE__ */ jsx24("ul", { style: { margin: "6px 0 0", paddingLeft: 18 }, children: (resultadoCmp.reasons || []).map((r, i) => /* @__PURE__ */ jsx24("li", { children: motivo(r, lang) }, i)) }),
+        esLegacy ? /* @__PURE__ */ jsx24("p", { style: { margin: "6px 0 0" }, children: cp5(
           lang,
           "Los precios Auctionator reales importados tienen procedencia desconocida: no se usan como ninguno de los dos lados.",
           "Imported real Auctionator prices have UNKNOWN provenance: they are not used as either side."
         ) }) : null,
-        /* @__PURE__ */ jsx23("p", { style: { margin: "6px 0 0" }, children: cp4(lang, "No se recomienda dónde vender.", "No sell recommendation.") })
-      ] }) : /* @__PURE__ */ jsxs23("div", { style: { overflowX: "auto", marginTop: 10 }, children: [
-        /* @__PURE__ */ jsxs23("table", { style: S.tabla, children: [
-          /* @__PURE__ */ jsx23("thead", { children: /* @__PURE__ */ jsx23("tr", { children: (esSerieUnica ? [
-            cp4(lang, "Ítem", "Item"),
-            cp4(lang, "Canales de una sola serie", "Channels of one series"),
-            cp4(lang, "Δ", "Δ")
+        /* @__PURE__ */ jsx24("p", { style: { margin: "6px 0 0" }, children: cp5(lang, "No se recomienda dónde vender.", "No sell recommendation.") })
+      ] }) : /* @__PURE__ */ jsxs24("div", { style: { overflowX: "auto", marginTop: 10 }, children: [
+        /* @__PURE__ */ jsxs24("table", { style: S.tabla, children: [
+          /* @__PURE__ */ jsx24("thead", { children: /* @__PURE__ */ jsx24("tr", { children: (esSerieUnica ? [
+            cp5(lang, "Ítem", "Item"),
+            cp5(lang, "Canales de una sola serie", "Channels of one series"),
+            cp5(lang, "Δ", "Δ")
           ] : [
-            cp4(lang, "Ítem", "Item"),
-            cp4(lang, "Capital (bruto / neto)", "Capital (gross / net)"),
-            cp4(lang, "Neutral (bruto / neto)", "Neutral (gross / net)"),
-            cp4(lang, "Δ neutral − capital", "Δ neutral − capital")
+            cp5(lang, "Ítem", "Item"),
+            cp5(lang, "Capital (bruto / neto)", "Capital (gross / net)"),
+            cp5(lang, "Neutral (bruto / neto)", "Neutral (gross / net)"),
+            cp5(lang, "Δ neutral − capital", "Δ neutral − capital")
           ]).concat([
-            cp4(lang, "Fecha / antigüedad", "Date / age"),
-            cp4(lang, "Cobertura", "Coverage"),
-            cp4(lang, "Motivos", "Reasons")
-          ]).map((h) => /* @__PURE__ */ jsx23("th", { style: S.th, children: h }, h)) }) }),
-          /* @__PURE__ */ jsx23("tbody", { "data-testid": "comparacion-filas", children: resultadoCmp.rows.slice(0, 50).map((f, i) => {
+            cp5(lang, "Fecha / antigüedad", "Date / age"),
+            cp5(lang, "Cobertura", "Coverage"),
+            cp5(lang, "Motivos", "Reasons")
+          ]).map((h) => /* @__PURE__ */ jsx24("th", { style: S.th, children: h }, h)) }) }),
+          /* @__PURE__ */ jsx24("tbody", { "data-testid": "comparacion-filas", children: resultadoCmp.rows.slice(0, 50).map((f, i) => {
             const d = f.deltaCopper;
             const delta = Number.isSafeInteger(d) ? `Δ ${d > 0 ? "+" : d < 0 ? "−" : ""}${fmtCobre(Math.abs(d))}` : "—";
-            return /* @__PURE__ */ jsxs23("tr", { children: [
-              /* @__PURE__ */ jsxs23("td", { style: S.td, children: [
+            return /* @__PURE__ */ jsxs24("tr", { children: [
+              /* @__PURE__ */ jsxs24("td", { style: S.td, children: [
                 nombreItem({ sourceKey: f.sourceKey, itemId: f.itemId }, D.items, CATALOGO2, lang),
-                /* @__PURE__ */ jsx23("div", { style: { fontSize: 10, color: C.texto3 }, children: f.itemId == null ? f.sourceKey : `id ${f.itemId}` })
+                /* @__PURE__ */ jsx24("div", { style: { fontSize: 10, color: C.texto3 }, children: f.itemId == null ? f.sourceKey : `id ${f.itemId}` })
               ] }),
-              esSerieUnica ? (f.channels || []).map((ch, j) => /* @__PURE__ */ jsxs23("td", { style: S.td, "data-testid": "cmp-canal", children: [
-                /* @__PURE__ */ jsxs23("div", { children: [
-                  cp4(lang, "Canal", "Channel"),
+              esSerieUnica ? (f.channels || []).map((ch, j) => /* @__PURE__ */ jsxs24("td", { style: S.td, "data-testid": "cmp-canal", children: [
+                /* @__PURE__ */ jsxs24("div", { children: [
+                  cp5(lang, "Canal", "Channel"),
                   ": ",
                   ch.channel
                 ] }),
-                /* @__PURE__ */ jsxs23("div", { children: [
-                  cp4(lang, "Bruto", "Gross"),
+                /* @__PURE__ */ jsxs24("div", { children: [
+                  cp5(lang, "Bruto", "Gross"),
                   ": ",
-                  /* @__PURE__ */ jsx23(Dinero, { cobre: ch.grossCopper })
+                  /* @__PURE__ */ jsx24(Dinero, { cobre: ch.grossCopper })
                 ] }),
-                /* @__PURE__ */ jsx23("div", { children: ch.netCopper == null ? cp4(lang, "Neto: escenario", "Net: scenario") : /* @__PURE__ */ jsxs23(Fragment18, { children: [
-                  cp4(lang, "Neto", "Net"),
+                /* @__PURE__ */ jsx24("div", { children: ch.netCopper == null ? cp5(lang, "Neto: escenario", "Net: scenario") : /* @__PURE__ */ jsxs24(Fragment19, { children: [
+                  cp5(lang, "Neto", "Net"),
                   ": ",
-                  /* @__PURE__ */ jsx23(Dinero, { cobre: ch.netCopper })
+                  /* @__PURE__ */ jsx24(Dinero, { cobre: ch.netCopper })
                 ] }) })
-              ] }, j)) : /* @__PURE__ */ jsxs23(Fragment18, { children: [
-                /* @__PURE__ */ jsx23("td", { style: S.td, "data-testid": "cmp-capital", children: !f.a ? /* @__PURE__ */ jsx23(Chip, { color: C.rojo, children: cp4(lang, "Ausente en capital (falta de\
- datos, no precio 0)", "Missing in capital (no data, not price 0)") }) : /* @__PURE__ */ jsxs23(Fragment18, { children: [
-                  /* @__PURE__ */ jsxs23("div", { children: [
-                    cp4(lang, "Bruto", "Gross"),
+              ] }, j)) : /* @__PURE__ */ jsxs24(Fragment19, { children: [
+                /* @__PURE__ */ jsx24("td", { style: S.td, "data-testid": "cmp-capital", children: !f.a ? /* @__PURE__ */ jsx24(Chip, { color: C.rojo, children: cp5(lang, "Ausente en capital (falta de\
+ datos, no precio 0)", "Missing in capital (no data, not price 0)") }) : /* @__PURE__ */ jsxs24(Fragment19, { children: [
+                  /* @__PURE__ */ jsxs24("div", { children: [
+                    cp5(lang, "Bruto", "Gross"),
                     ": ",
-                    /* @__PURE__ */ jsx23(Dinero, { cobre: f.a.grossCopper })
+                    /* @__PURE__ */ jsx24(Dinero, { cobre: f.a.grossCopper })
                   ] }),
-                  /* @__PURE__ */ jsx23("div", { children: f.netScenario ? cp4(lang, "Neto: escenario (comisión no verificada)", "Net: scenario (unverified commission)") : /* @__PURE__ */ jsxs23(Fragment18,
+                  /* @__PURE__ */ jsx24("div", { children: f.netScenario ? cp5(lang, "Neto: escenario (comisión no verificada)", "Net: scenario (unverified commission)") : /* @__PURE__ */ jsxs24(Fragment19,
                   { children: [
-                    cp4(lang, "Neto", "Net"),
+                    cp5(lang, "Neto", "Net"),
                     ": ",
-                    /* @__PURE__ */ jsx23(Dinero, { cobre: f.a.netCopper })
+                    /* @__PURE__ */ jsx24(Dinero, { cobre: f.a.netCopper })
                   ] }) })
                 ] }) }),
-                /* @__PURE__ */ jsx23("td", { style: S.td, "data-testid": "cmp-neutral", children: f.b ? /* @__PURE__ */ jsxs23(Fragment18, { children: [
-                  /* @__PURE__ */ jsxs23("div", { children: [
-                    cp4(lang, "Bruto", "Gross"),
+                /* @__PURE__ */ jsx24("td", { style: S.td, "data-testid": "cmp-neutral", children: f.b ? /* @__PURE__ */ jsxs24(Fragment19, { children: [
+                  /* @__PURE__ */ jsxs24("div", { children: [
+                    cp5(lang, "Bruto", "Gross"),
                     ": ",
-                    /* @__PURE__ */ jsx23(Dinero, { cobre: f.b.grossCopper })
+                    /* @__PURE__ */ jsx24(Dinero, { cobre: f.b.grossCopper })
                   ] }),
-                  /* @__PURE__ */ jsx23("div", { children: f.netScenario ? cp4(lang, "Neto: escenario", "Net: scenario") : /* @__PURE__ */ jsxs23(Fragment18, { children: [
-                    cp4(lang, "Neto", "Net"),
+                  /* @__PURE__ */ jsx24("div", { children: f.netScenario ? cp5(lang, "Neto: escenario", "Net: scenario") : /* @__PURE__ */ jsxs24(Fragment19, { children: [
+                    cp5(lang, "Neto", "Net"),
                     ": ",
-                    /* @__PURE__ */ jsx23(Dinero, { cobre: f.b.netCopper })
+                    /* @__PURE__ */ jsx24(Dinero, { cobre: f.b.netCopper })
                   ] }) })
-                ] }) : /* @__PURE__ */ jsx23(Chip, { color: C.rojo, children: cp4(lang, "Ausente en neutral (falta de datos, no precio 0)", "Missing in neutral (no data, not price 0)") }) })
+                ] }) : /* @__PURE__ */ jsx24(Chip, { color: C.rojo, children: cp5(lang, "Ausente en neutral (falta de datos, no precio 0)", "Missing in neutral (no data, not price 0)") }) })
               ] }),
-              /* @__PURE__ */ jsx23("td", { style: S.td, "data-testid": "cmp-delta", children: esSerieUnica ? "—" : delta }),
-              /* @__PURE__ */ jsxs23("td", { style: S.td, "data-testid": "cmp-fecha", children: [
-                /* @__PURE__ */ jsxs23("div", { children: [
+              /* @__PURE__ */ jsx24("td", { style: S.td, "data-testid": "cmp-delta", children: esSerieUnica ? "—" : delta }),
+              /* @__PURE__ */ jsxs24("td", { style: S.td, "data-testid": "cmp-fecha", children: [
+                /* @__PURE__ */ jsxs24("div", { children: [
                   fechaDe(f.a?.observedDay) || "—",
                   f.b ? ` / ${fechaDe(f.b.observedDay) || "—"}` : ""
                 ] }),
-                /* @__PURE__ */ jsxs23("div", { style: { fontSize: 10, color: C.texto3 }, children: [
-                  f.a?.observedDay != null ? `${cp4(lang, "hace", "ago")} ${hoy() - f.a.observedDay} ${cp4(lang, "días", "d")}` : "—",
-                  f.a?.stale || f.b?.stale ? /* @__PURE__ */ jsx23(Chip, { color: C.naranja, children: cp4(lang, " antiguo", " stale") }) : null
+                /* @__PURE__ */ jsxs24("div", { style: { fontSize: 10, color: C.texto3 }, children: [
+                  f.a?.observedDay != null ? `${cp5(lang, "hace", "ago")} ${hoy() - f.a.observedDay} ${cp5(lang, "días", "d")}` : "—",
+                  f.a?.stale || f.b?.stale ? /* @__PURE__ */ jsx24(Chip, { color: C.naranja, children: cp5(lang, " antiguo", " stale") }) : null
                 ] })
               ] }),
-              /* @__PURE__ */ jsxs23("td", { style: S.td, "data-testid": "cmp-cobertura", children: [
-                cp4(lang, "filas", "rows"),
+              /* @__PURE__ */ jsxs24("td", { style: S.td, "data-testid": "cmp-cobertura", children: [
+                cp5(lang, "filas", "rows"),
                 ": ",
                 f.coverage?.a?.itemRows ?? "—",
                 " / ",
                 f.coverage?.b?.itemRows ?? "—"
               ] }),
-              /* @__PURE__ */ jsxs23("td", { style: S.td, "data-testid": "cmp-motivos", children: [
-                (f.reasons || []).length ? (f.reasons || []).map((r, j) => /* @__PURE__ */ jsxs23("span", { children: [
+              /* @__PURE__ */ jsxs24("td", { style: S.td, "data-testid": "cmp-motivos", children: [
+                (f.reasons || []).length ? (f.reasons || []).map((r, j) => /* @__PURE__ */ jsxs24("span", { children: [
                   motivo(r, lang),
                   j < f.reasons.length - 1 ? ", " : ""
                 ] }, j)) : "—",
-                f.recommendation === "scenario" ? /* @__PURE__ */ jsx23("div", { style: { fontSize: 10, color: C.naranja }, children: cp4(lang, "escenario, no recomendación", "scenario, not a recomme\
+                f.recommendation === "scenario" ? /* @__PURE__ */ jsx24("div", { style: { fontSize: 10, color: C.naranja }, children: cp5(lang, "escenario, no recomendación", "scenario, not a recomme\
 ndation") }) : null
               ] })
             ] }, `${f.sourceKey}-${i}`);
           }) })
         ] }),
-        resultadoCmp.rows.length > 50 ? /* @__PURE__ */ jsx23("p", { style: S.sub, children: cp4(lang, `Mostradas 50 de ${resultadoCmp.rows.length}.`, `Showing 50 of ${resultadoCmp.rows.length}.`) }) :
+        resultadoCmp.rows.length > 50 ? /* @__PURE__ */ jsx24("p", { style: S.sub, children: cp5(lang, `Mostradas 50 de ${resultadoCmp.rows.length}.`, `Showing 50 of ${resultadoCmp.rows.length}.`) }) :
         null
       ] }),
-      /* @__PURE__ */ jsx23("div", { "data-testid": "cmp-limites", style: { ...S.sub, marginTop: 10 }, children: (ctxCmp.limites || []).map((x, i) => /* @__PURE__ */ jsxs23("p", { style: { margin: "2p\
+      /* @__PURE__ */ jsx24("div", { "data-testid": "cmp-limites", style: { ...S.sub, marginTop: 10 }, children: (ctxCmp.limites || []).map((x, i) => /* @__PURE__ */ jsxs24("p", { style: { margin: "2p\
 x 0" }, children: [
         "• ",
         x
       ] }, i)) }),
-      ctxCmp.liquidityClaim == null ? /* @__PURE__ */ jsx23("p", { "data-testid": "sin-afirmacion-liquidez", style: S.sub, children: cp4(
+      ctxCmp.liquidityClaim == null ? /* @__PURE__ */ jsx24("p", { "data-testid": "sin-afirmacion-liquidez", style: S.sub, children: cp5(
         lang,
         "Sin afirmación de liquidez: que existan ofertas no garantiza que se venda.",
         "No liquidity claim: existing offers do not guarantee a sale."
       ) }) : null
     ] }) }),
-    detalle && /* @__PURE__ */ jsx23(
+    detalle && /* @__PURE__ */ jsx24(
       DetalleItem,
       {
         item: detalle,
@@ -86475,7 +87102,8 @@ x 0" }, children: [
         onCerrar: () => setDetalleKey(null)
       }
     ),
-    detalle && snapshotDavi ? /* @__PURE__ */ jsx23(Tarjeta, { titulo: t(lang, "davi.boton"), children: /* @__PURE__ */ jsx23(
+    detalle && detalle.itemId != null ? /* @__PURE__ */ jsx24(DondeVender, { comparacion: comparacionCasas, sourceKey: detalle.sourceKey, lang }) : null,
+    detalle && snapshotDavi ? /* @__PURE__ */ jsx24(Tarjeta, { titulo: t(lang, "davi.boton"), children: /* @__PURE__ */ jsx24(
       PreguntarDavi,
       {
         ctx,
@@ -86485,7 +87113,7 @@ x 0" }, children: [
         preguntaInicial: t(lang, "davi.mercado")
       }
     ) }) : null,
-    /* @__PURE__ */ jsx23(
+    /* @__PURE__ */ jsx24(
       Farmeo,
       {
         ctx,
@@ -86507,8 +87135,8 @@ x 0" }, children: [
 }
 
 // src/vistas/guia.jsx
-import { useCallback as useCallback2, useEffect as useEffect12, useMemo as useMemo20, useRef as useRef5, useState as useState19 } from "react";
-import { Button as Button12, Checkbox as Checkbox11, Input as Input5, SegmentedControl as SegmentedControl6, Select as Select5, SelectContent as SelectContent5, SelectItem as SelectItem5, SelectTrigger as SelectTrigger5,
+import { useCallback as useCallback2, useEffect as useEffect13, useMemo as useMemo21, useRef as useRef5, useState as useState20 } from "react";
+import { Button as Button13, Checkbox as Checkbox11, Input as Input5, SegmentedControl as SegmentedControl7, Select as Select5, SelectContent as SelectContent5, SelectItem as SelectItem5, SelectTrigger as SelectTrigger5,
 SelectValue as SelectValue5 } from "@hermes/plugin-sdk";
 
 // src/guia-logica.js
@@ -86598,10 +87226,10 @@ function normalizarGuia(v, ctx) {
   }
   return s;
 }
-function leerBuild2(texto3, ctx) {
+function leerBuild2(texto4, ctx) {
   let v = null;
   try {
-    v = JSON.parse(texto3);
+    v = JSON.parse(texto4);
   } catch {
     v = null;
   }
@@ -86823,7 +87451,7 @@ function simcHelpers(stats) {
     const v = fval(st[sec], k, i);
     return v == null ? null : v.toFixed(1);
   };
-  const pct4 = (sec, k, i) => {
+  const pct5 = (sec, k, i) => {
     const v = fval(st[sec], k, i);
     return v == null ? null : v.toFixed(1) + "%";
   };
@@ -86833,7 +87461,7 @@ function simcHelpers(stats) {
     const v = (+a[0] || 0) + (+a[1] || 0) - (+a[2] || 0);
     return v ? String(Math.round(v)) : null;
   };
-  return { st, num: num8, dec, pct: pct4, ap, fval };
+  return { st, num: num8, dec, pct: pct5, ap, fval };
 }
 function simcVitals(stats) {
   if (!stats) return null;
@@ -86913,8 +87541,8 @@ function aplicarSimc(state, d, ctx) {
 var SIMC_GUIA = { warrior: "warrior", hunter: "hunter", shaman: "shaman" };
 
 // src/vistas/guia/piezas.jsx
-import { useState as useState17 } from "react";
-import { Fragment as Fragment19, jsx as jsx24, jsxs as jsxs24 } from "react/jsx-runtime";
+import { useState as useState18 } from "react";
+import { Fragment as Fragment20, jsx as jsx25, jsxs as jsxs25 } from "react/jsx-runtime";
 agregarTextos({
   "guia.ficha.retrato": "Retrato de {clase}",
   "guia.ficha.nivel": "nivel",
@@ -87298,57 +87926,57 @@ var P = {
   foldBody: { padding: "3px 0 7px" }
 };
 var ICONOS2 = {
-  bow: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M7 3v18" }),
-    /* @__PURE__ */ jsx24("path", { d: "M7 3c9 3 13 6 13 9s-4 6-13 9" }),
-    /* @__PURE__ */ jsx24("path", { d: "M3.5 12H19M15.5 8.5L19 12l-3.5 3.5" })
+  bow: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M7 3v18" }),
+    /* @__PURE__ */ jsx25("path", { d: "M7 3c9 3 13 6 13 9s-4 6-13 9" }),
+    /* @__PURE__ */ jsx25("path", { d: "M3.5 12H19M15.5 8.5L19 12l-3.5 3.5" })
   ] }),
-  pin: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M12 21s-6.5-5.2-6.5-10.4a6.5 6.5 0 1 1 13 0C18.5 15.8 12 21 12 21z" }),
-    /* @__PURE__ */ jsx24("circle", { cx: "12", cy: "10.4", r: "2.3" })
+  pin: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M12 21s-6.5-5.2-6.5-10.4a6.5 6.5 0 1 1 13 0C18.5 15.8 12 21 12 21z" }),
+    /* @__PURE__ */ jsx25("circle", { cx: "12", cy: "10.4", r: "2.3" })
   ] }),
-  gate: /* @__PURE__ */ jsx24(Fragment19, { children: /* @__PURE__ */ jsx24("path", { d: "M4 21V9l8-6 8 6v12M4 21h16M9 21v-7h6v7" }) }),
-  star: /* @__PURE__ */ jsx24("path", { d: "M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" }),
-  scroll: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M7 3h11v18l-3-1.8L12 21l-3-1.8L6 21z" }),
-    /* @__PURE__ */ jsx24("path", { d: "M9.5 8h6M9.5 12h6" })
+  gate: /* @__PURE__ */ jsx25(Fragment20, { children: /* @__PURE__ */ jsx25("path", { d: "M4 21V9l8-6 8 6v12M4 21h16M9 21v-7h6v7" }) }),
+  star: /* @__PURE__ */ jsx25("path", { d: "M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" }),
+  scroll: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M7 3h11v18l-3-1.8L12 21l-3-1.8L6 21z" }),
+    /* @__PURE__ */ jsx25("path", { d: "M9.5 8h6M9.5 12h6" })
   ] }),
-  coin: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("circle", { cx: "12", cy: "12", r: "8.5" }),
-    /* @__PURE__ */ jsx24("path", { d: "M12 7.5v9M9 9.5h6" })
+  coin: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("circle", { cx: "12", cy: "12", r: "8.5" }),
+    /* @__PURE__ */ jsx25("path", { d: "M12 7.5v9M9 9.5h6" })
   ] }),
-  alert: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M12 3.5L22 20H2z" }),
-    /* @__PURE__ */ jsx24("path", { d: "M12 10v4.5M12 17.5v.01" })
+  alert: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M12 3.5L22 20H2z" }),
+    /* @__PURE__ */ jsx25("path", { d: "M12 10v4.5M12 17.5v.01" })
   ] }),
-  check: /* @__PURE__ */ jsx24("path", { d: "M4.5 12.5l4.5 4.5L19.5 7" }),
-  route: /* @__PURE__ */ jsx24(Fragment19, { children: /* @__PURE__ */ jsx24("path", { d: "M5 5.5h3.5l2 4H19M5 5.5v13m0 0h4M19 9.5v4l-3.5 2-4-2M15.5 15.5l-2-4" }) }),
-  skull: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.3 3 5.4V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.6c1.7-1.1 3-2.9 3-5.4a7 7 0 0 0-7-7z" }),
-    /* @__PURE__ */ jsx24("path", { d: "M9 10.5h.01M15 10.5h.01M10.5 18v-2M13.5 18v-2" })
+  check: /* @__PURE__ */ jsx25("path", { d: "M4.5 12.5l4.5 4.5L19.5 7" }),
+  route: /* @__PURE__ */ jsx25(Fragment20, { children: /* @__PURE__ */ jsx25("path", { d: "M5 5.5h3.5l2 4H19M5 5.5v13m0 0h4M19 9.5v4l-3.5 2-4-2M15.5 15.5l-2-4" }) }),
+  skull: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.3 3 5.4V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.6c1.7-1.1 3-2.9 3-5.4a7 7 0 0 0-7-7z" }),
+    /* @__PURE__ */ jsx25("path", { d: "M9 10.5h.01M15 10.5h.01M10.5 18v-2M13.5 18v-2" })
   ] }),
-  copy: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("rect", { x: "8.5", y: "8.5", width: "11", height: "11", rx: "2" }),
-    /* @__PURE__ */ jsx24("path", { d: "M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" })
+  copy: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("rect", { x: "8.5", y: "8.5", width: "11", height: "11", rx: "2" }),
+    /* @__PURE__ */ jsx25("path", { d: "M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" })
   ] }),
-  kbd: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "2" }),
-    /* @__PURE__ */ jsx24("path", { d: "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" })
+  kbd: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("rect", { x: "2.5", y: "6", width: "19", height: "12", rx: "2" }),
+    /* @__PURE__ */ jsx25("path", { d: "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" })
   ] }),
-  sword: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M14.5 17.5L4 7V4h3l10.5 10.5" }),
-    /* @__PURE__ */ jsx24("path", { d: "M13 19l6-6" }),
-    /* @__PURE__ */ jsx24("path", { d: "M16 16l3 3" }),
-    /* @__PURE__ */ jsx24("path", { d: "M19 13l2 2" })
+  sword: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M14.5 17.5L4 7V4h3l10.5 10.5" }),
+    /* @__PURE__ */ jsx25("path", { d: "M13 19l6-6" }),
+    /* @__PURE__ */ jsx25("path", { d: "M16 16l3 3" }),
+    /* @__PURE__ */ jsx25("path", { d: "M19 13l2 2" })
   ] }),
-  staff: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-    /* @__PURE__ */ jsx24("path", { d: "M12 3v18" }),
-    /* @__PURE__ */ jsx24("path", { d: "M12 3l-2.5 3M12 3l2.5 3" }),
-    /* @__PURE__ */ jsx24("circle", { cx: "12", cy: "8", r: "1.6" })
+  staff: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+    /* @__PURE__ */ jsx25("path", { d: "M12 3v18" }),
+    /* @__PURE__ */ jsx25("path", { d: "M12 3l-2.5 3M12 3l2.5 3" }),
+    /* @__PURE__ */ jsx25("circle", { cx: "12", cy: "8", r: "1.6" })
   ] })
 };
 function Icono({ n, size = 16, color }) {
-  return /* @__PURE__ */ jsx24(
+  return /* @__PURE__ */ jsx25(
     "svg",
     {
       viewBox: "0 0 24 24",
@@ -87364,62 +87992,62 @@ function Icono({ n, size = 16, color }) {
   );
 }
 function Detalle({ titulo, meta, extra, children, abierto, estilo, resumenExtra }) {
-  const [open, setOpen] = useState17(!!abierto);
-  return /* @__PURE__ */ jsxs24(
+  const [open, setOpen] = useState18(!!abierto);
+  return /* @__PURE__ */ jsxs25(
     "details",
     {
       open,
       onToggle: (e) => setOpen(e.currentTarget.open),
       style: { ...P.dung, ...open ? { borderColor: C.borde2 } : {}, ...estilo },
       children: [
-        /* @__PURE__ */ jsxs24("summary", { style: P.resumen, children: [
-          /* @__PURE__ */ jsx24("span", { style: { ...P.flecha, transform: open ? "rotate(90deg)" : "none" }, children: "▶" }),
-          titulo != null ? /* @__PURE__ */ jsx24("span", { style: P.dname, children: titulo }) : null,
-          meta != null ? /* @__PURE__ */ jsx24("span", { style: P.dmeta, children: meta }) : null,
+        /* @__PURE__ */ jsxs25("summary", { style: P.resumen, children: [
+          /* @__PURE__ */ jsx25("span", { style: { ...P.flecha, transform: open ? "rotate(90deg)" : "none" }, children: "▶" }),
+          titulo != null ? /* @__PURE__ */ jsx25("span", { style: P.dname, children: titulo }) : null,
+          meta != null ? /* @__PURE__ */ jsx25("span", { style: P.dmeta, children: meta }) : null,
           extra,
           resumenExtra
         ] }),
-        /* @__PURE__ */ jsx24("div", { style: P.dloot, children })
+        /* @__PURE__ */ jsx25("div", { style: P.dloot, children })
       ]
     }
   );
 }
 function Placa({ tono = "plain", children, title, estilo }) {
   const base = { ...P.placaBase, ...P["placa" + tono[0].toUpperCase() + tono.slice(1)] || {} };
-  return /* @__PURE__ */ jsx24("span", { title, style: { ...base, ...estilo }, children });
+  return /* @__PURE__ */ jsx25("span", { title, style: { ...base, ...estilo }, children });
 }
 var locPlaca = (cont, lang) => {
   const k = cont === "K" ? "Kalimdor" : "EK";
-  return /* @__PURE__ */ jsx24(Placa, { tono: cont === "K" ? "locK" : "locE", title: k, children: k });
+  return /* @__PURE__ */ jsx25(Placa, { tono: cont === "K" ? "locK" : "locE", title: k, children: k });
 };
 var QMAP = { common: 1, uncommon: 2, rare: 3, epic: 4 };
 function NombreCalidad({ q, children, estilo }) {
-  return /* @__PURE__ */ jsx24("span", { style: { color: CALIDAD[QMAP[q]] || C.texto, ...estilo }, children });
+  return /* @__PURE__ */ jsx25("span", { style: { color: CALIDAD[QMAP[q]] || C.texto, ...estilo }, children });
 }
 function Wline({ w, lvl, dps, tipos, lang, ultimo }) {
   const diff = w.lvl - lvl, dlt = dps ? (w.dps - dps).toFixed(1) : null;
-  return /* @__PURE__ */ jsxs24("div", { className: "weapline", style: { ...P.weapline, ...ultimo ? P.weaplineUlt : {} }, children: [
-    /* @__PURE__ */ jsxs24("div", { children: [
-      /* @__PURE__ */ jsx24(NombreCalidad, { q: w.q, estilo: P.weapname, children: w.n }),
+  return /* @__PURE__ */ jsxs25("div", { className: "weapline", style: { ...P.weapline, ...ultimo ? P.weaplineUlt : {} }, children: [
+    /* @__PURE__ */ jsxs25("div", { children: [
+      /* @__PURE__ */ jsx25(NombreCalidad, { q: w.q, estilo: P.weapname, children: w.n }),
       " ",
-      /* @__PURE__ */ jsx24(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: tipos && (tipos[w.t] || w.t) }),
-      diff <= 0 ? /* @__PURE__ */ jsx24(Placa, { tono: "now", estilo: { marginLeft: 4 }, children: t(lang, "guia.rec.yaPodes") }) : /* @__PURE__ */ jsx24(Placa, { tono: "soon", estilo: { marginLeft: 4 },
+      /* @__PURE__ */ jsx25(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: tipos && (tipos[w.t] || w.t) }),
+      diff <= 0 ? /* @__PURE__ */ jsx25(Placa, { tono: "now", estilo: { marginLeft: 4 }, children: t(lang, "guia.rec.yaPodes") }) : /* @__PURE__ */ jsx25(Placa, { tono: "soon", estilo: { marginLeft: 4 },
       children: diff <= 1 ? t(lang, "guia.rec.enNivel", { n: diff }) : t(lang, "guia.rec.enNiveles", { n: diff }) }),
-      /* @__PURE__ */ jsxs24("div", { style: P.weapsrc, children: [
+      /* @__PURE__ */ jsxs25("div", { style: P.weapsrc, children: [
         w.src,
-        w.note ? /* @__PURE__ */ jsxs24(Fragment19, { children: [
+        w.note ? /* @__PURE__ */ jsxs25(Fragment20, { children: [
           " · ",
-          /* @__PURE__ */ jsx24("i", { children: w.note })
+          /* @__PURE__ */ jsx25("i", { children: w.note })
         ] }) : null
       ] })
     ] }),
-    /* @__PURE__ */ jsxs24("div", { style: { textAlign: "right", flexShrink: 0 }, children: [
-      /* @__PURE__ */ jsx24("b", { children: fmtDps(w) }),
-      /* @__PURE__ */ jsxs24("div", { style: P.weapsrc, children: [
+    /* @__PURE__ */ jsxs25("div", { style: { textAlign: "right", flexShrink: 0 }, children: [
+      /* @__PURE__ */ jsx25("b", { children: fmtDps(w) }),
+      /* @__PURE__ */ jsxs25("div", { style: P.weapsrc, children: [
         "dps · req ",
         w.lvl
       ] }),
-      dlt != null ? /* @__PURE__ */ jsxs24("div", { style: dlt > 0 ? P.delta : P.deltaNeg, children: [
+      dlt != null ? /* @__PURE__ */ jsxs25("div", { style: dlt > 0 ? P.delta : P.deltaNeg, children: [
         "+",
         dlt,
         " vs actual"
@@ -87429,9 +88057,9 @@ function Wline({ w, lvl, dps, tipos, lang, ultimo }) {
 }
 function facEscudo(fac, letra) {
   const col = fac === "alliance" ? C.azul : C.rojo;
-  return /* @__PURE__ */ jsxs24("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", style: { width: 24, height: 24, display: "block" }, children: [
-    /* @__PURE__ */ jsx24("path", { d: "M12 1.8l8 3.4v6.2c0 5.2-3.4 9.2-8 11-4.6-1.8-8-5.8-8-11V5.2z", fill: col, stroke: C.amarillo, strokeWidth: "1.4" }),
-    /* @__PURE__ */ jsx24("text", { x: "12", y: "16.6", textAnchor: "middle", fontFamily: "Georgia,serif", fontSize: "11", fontWeight: "700", fill: C.texto, children: letra })
+  return /* @__PURE__ */ jsxs25("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", style: { width: 24, height: 24, display: "block" }, children: [
+    /* @__PURE__ */ jsx25("path", { d: "M12 1.8l8 3.4v6.2c0 5.2-3.4 9.2-8 11-4.6-1.8-8-5.8-8-11V5.2z", fill: col, stroke: C.amarillo, strokeWidth: "1.4" }),
+    /* @__PURE__ */ jsx25("text", { x: "12", y: "16.6", textAnchor: "middle", fontFamily: "Georgia,serif", fontSize: "11", fontWeight: "700", fill: C.texto, children: letra })
   ] });
 }
 var SKINS = [C.naranja, C.amarillo];
@@ -87442,7 +88070,7 @@ function skinDe(simcRace) {
   return SKINS[k ? h % SKINS.length : 0];
 }
 function charRetrato({ G, fac, simcRace, avatar, lang }) {
-  if (avatar) return /* @__PURE__ */ jsx24("img", { src: avatar, alt: t(lang, "guia.ficha.retrato", { clase: nombreClaseGuia(G, lang) }), style: { width: "100%", height: "100%", objectFit: "cover", display: "\
+  if (avatar) return /* @__PURE__ */ jsx25("img", { src: avatar, alt: t(lang, "guia.ficha.retrato", { clase: nombreClaseGuia(G, lang) }), style: { width: "100%", height: "100%", objectFit: "cover", display: "\
 block" } });
   const skin = skinDe(simcRace), acc = G.accent || C.amarillo;
   const cloak = fac === "alliance" ? C.azul : C.rojo;
@@ -87450,52 +88078,52 @@ block" } });
   const armor = { hunter: C.naranja, warrior: C.texto3, shaman: C.morado }[G.id] || C.naranja;
   const armorD = { hunter: C.texto4, warrior: C.texto4, shaman: C.texto4 }[G.id] || C.texto4;
   const gear = {
-    hunter: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-      /* @__PURE__ */ jsx24("path", { d: "M32 52 C26 18 44 2 60 2 C77 2 94 19 88 52 L83 60 C76 47 44 47 37 60 Z", fill: C.texto4 }),
-      /* @__PURE__ */ jsx24("path", { d: "M38 50 C36 26 46 12 60 12 C74 12 84 26 82 50", fill: "none", stroke: C.texto3, strokeWidth: "2", opacity: ".55" })
+    hunter: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+      /* @__PURE__ */ jsx25("path", { d: "M32 52 C26 18 44 2 60 2 C77 2 94 19 88 52 L83 60 C76 47 44 47 37 60 Z", fill: C.texto4 }),
+      /* @__PURE__ */ jsx25("path", { d: "M38 50 C36 26 46 12 60 12 C74 12 84 26 82 50", fill: "none", stroke: C.texto3, strokeWidth: "2", opacity: ".55" })
     ] }),
-    warrior: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-      /* @__PURE__ */ jsx24("path", { d: "M37 46 C37 18 46 8 60 8 C74 8 83 18 83 46 L41 46 Z", fill: armor }),
-      /* @__PURE__ */ jsx24("path", { d: "M37 46 C37 18 46 8 60 8 C74 8 83 18 83 46", fill: "none", stroke: armorD, strokeWidth: "2" }),
-      /* @__PURE__ */ jsx24("path", { d: "M40 34 C30 26 24 14 27 4 C36 8 42 18 43 30 Z", fill: skin }),
-      /* @__PURE__ */ jsx24("path", { d: "M80 34 C90 26 96 14 93 4 C84 8 78 18 77 30 Z", fill: skin })
+    warrior: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+      /* @__PURE__ */ jsx25("path", { d: "M37 46 C37 18 46 8 60 8 C74 8 83 18 83 46 L41 46 Z", fill: armor }),
+      /* @__PURE__ */ jsx25("path", { d: "M37 46 C37 18 46 8 60 8 C74 8 83 18 83 46", fill: "none", stroke: armorD, strokeWidth: "2" }),
+      /* @__PURE__ */ jsx25("path", { d: "M40 34 C30 26 24 14 27 4 C36 8 42 18 43 30 Z", fill: skin }),
+      /* @__PURE__ */ jsx25("path", { d: "M80 34 C90 26 96 14 93 4 C84 8 78 18 77 30 Z", fill: skin })
     ] }),
-    shaman: /* @__PURE__ */ jsxs24(Fragment19, { children: [
-      /* @__PURE__ */ jsx24("path", { d: "M36 40 Q60 31 84 40 L84 47 Q60 38 36 47 Z", fill: C.amarillo }),
-      /* @__PURE__ */ jsx24("path", { d: "M44 36 C38 26 36 16 40 6 M50 34 C48 22 50 12 56 4", stroke: skin, strokeWidth: "3.4", fill: "none", strokeLinecap: "round" }),
-      /* @__PURE__ */ jsx24("path", { d: "M76 36 C82 26 84 16 80 6 M70 34 C72 22 70 12 64 4", stroke: skin, strokeWidth: "3.4", fill: "none", strokeLinecap: "round" }),
-      /* @__PURE__ */ jsx24("rect", { x: "56", y: "30", width: "8", height: "10", rx: "2", fill: skin, opacity: ".85" })
+    shaman: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+      /* @__PURE__ */ jsx25("path", { d: "M36 40 Q60 31 84 40 L84 47 Q60 38 36 47 Z", fill: C.amarillo }),
+      /* @__PURE__ */ jsx25("path", { d: "M44 36 C38 26 36 16 40 6 M50 34 C48 22 50 12 56 4", stroke: skin, strokeWidth: "3.4", fill: "none", strokeLinecap: "round" }),
+      /* @__PURE__ */ jsx25("path", { d: "M76 36 C82 26 84 16 80 6 M70 34 C72 22 70 12 64 4", stroke: skin, strokeWidth: "3.4", fill: "none", strokeLinecap: "round" }),
+      /* @__PURE__ */ jsx25("rect", { x: "56", y: "30", width: "8", height: "10", rx: "2", fill: skin, opacity: ".85" })
     ] })
-  }[G.id] || /* @__PURE__ */ jsx24("path", { d: "M36 48 C34 24 46 12 60 12 C74 12 86 24 84 48 L78 44 C76 32 68 28 60 28 C52 28 44 32 42 44 Z", fill: C.texto4 });
-  return /* @__PURE__ */ jsxs24("svg", { viewBox: "0 0 120 150", preserveAspectRatio: "xMidYMid slice", role: "img", "aria-label": t(lang, "guia.ficha.retrato", { clase: nombreClaseGuia(G, lang) }), style: {
+  }[G.id] || /* @__PURE__ */ jsx25("path", { d: "M36 48 C34 24 46 12 60 12 C74 12 86 24 84 48 L78 44 C76 32 68 28 60 28 C52 28 44 32 42 44 Z", fill: C.texto4 });
+  return /* @__PURE__ */ jsxs25("svg", { viewBox: "0 0 120 150", preserveAspectRatio: "xMidYMid slice", role: "img", "aria-label": t(lang, "guia.ficha.retrato", { clase: nombreClaseGuia(G, lang) }), style: {
   width: "100%", height: "100%", display: "block" }, children: [
-    /* @__PURE__ */ jsx24("defs", { children: /* @__PURE__ */ jsxs24("linearGradient", { id: "pbg-" + G.id, x1: "0", y1: "0", x2: "0", y2: "1", children: [
-      /* @__PURE__ */ jsx24("stop", { offset: "0", stopColor: acc, stopOpacity: ".18" }),
-      /* @__PURE__ */ jsx24("stop", { offset: "1", stopColor: C.fondo3 })
+    /* @__PURE__ */ jsx25("defs", { children: /* @__PURE__ */ jsxs25("linearGradient", { id: "pbg-" + G.id, x1: "0", y1: "0", x2: "0", y2: "1", children: [
+      /* @__PURE__ */ jsx25("stop", { offset: "0", stopColor: acc, stopOpacity: ".18" }),
+      /* @__PURE__ */ jsx25("stop", { offset: "1", stopColor: C.fondo3 })
     ] }) }),
-    /* @__PURE__ */ jsx24("rect", { width: "120", height: "150", fill: "url(#pbg-" + G.id + ")" }),
-    /* @__PURE__ */ jsx24("circle", { cx: "60", cy: "58", r: "46", fill: "none", stroke: trim, strokeOpacity: ".4", strokeWidth: "1.5", strokeDasharray: "3 5" }),
-    /* @__PURE__ */ jsx24("path", { d: "M4 152 C4 104 30 90 60 90 C90 90 116 104 116 152 Z", fill: cloak }),
-    /* @__PURE__ */ jsx24("path", { d: "M16 152 C16 112 38 100 60 100 C82 100 104 112 104 152 Z", fill: armor }),
-    /* @__PURE__ */ jsx24("path", { d: "M16 152 C16 112 38 100 60 100 C82 100 104 112 104 152", fill: "none", stroke: armorD, strokeWidth: "2", opacity: ".7" }),
-    /* @__PURE__ */ jsx24("path", { d: "M52 84 h16 v14 c0 5 -16 5 -16 0 z", fill: skin }),
-    /* @__PURE__ */ jsx24("ellipse", { cx: "60", cy: "54", rx: "25", ry: "30", fill: skin }),
-    /* @__PURE__ */ jsx24("ellipse", { cx: "35", cy: "56", rx: "4", ry: "7", fill: skin }),
-    /* @__PURE__ */ jsx24("ellipse", { cx: "85", cy: "56", rx: "4", ry: "7", fill: skin }),
-    /* @__PURE__ */ jsx24("circle", { cx: "50", cy: "56", r: "2.8", fill: C.texto4 }),
-    /* @__PURE__ */ jsx24("circle", { cx: "70", cy: "56", r: "2.8", fill: C.texto4 }),
-    /* @__PURE__ */ jsx24("path", { d: "M45 48 q5 -2.5 9 -.5 M66 48 q5 -2 9 .5", stroke: C.texto4, strokeWidth: "1.6", fill: "none", strokeLinecap: "round" }),
-    /* @__PURE__ */ jsx24("path", { d: "M59 60 q2 4 -1 7", stroke: C.texto3, strokeWidth: "1.4", fill: "none", strokeLinecap: "round" }),
+    /* @__PURE__ */ jsx25("rect", { width: "120", height: "150", fill: "url(#pbg-" + G.id + ")" }),
+    /* @__PURE__ */ jsx25("circle", { cx: "60", cy: "58", r: "46", fill: "none", stroke: trim, strokeOpacity: ".4", strokeWidth: "1.5", strokeDasharray: "3 5" }),
+    /* @__PURE__ */ jsx25("path", { d: "M4 152 C4 104 30 90 60 90 C90 90 116 104 116 152 Z", fill: cloak }),
+    /* @__PURE__ */ jsx25("path", { d: "M16 152 C16 112 38 100 60 100 C82 100 104 112 104 152 Z", fill: armor }),
+    /* @__PURE__ */ jsx25("path", { d: "M16 152 C16 112 38 100 60 100 C82 100 104 112 104 152", fill: "none", stroke: armorD, strokeWidth: "2", opacity: ".7" }),
+    /* @__PURE__ */ jsx25("path", { d: "M52 84 h16 v14 c0 5 -16 5 -16 0 z", fill: skin }),
+    /* @__PURE__ */ jsx25("ellipse", { cx: "60", cy: "54", rx: "25", ry: "30", fill: skin }),
+    /* @__PURE__ */ jsx25("ellipse", { cx: "35", cy: "56", rx: "4", ry: "7", fill: skin }),
+    /* @__PURE__ */ jsx25("ellipse", { cx: "85", cy: "56", rx: "4", ry: "7", fill: skin }),
+    /* @__PURE__ */ jsx25("circle", { cx: "50", cy: "56", r: "2.8", fill: C.texto4 }),
+    /* @__PURE__ */ jsx25("circle", { cx: "70", cy: "56", r: "2.8", fill: C.texto4 }),
+    /* @__PURE__ */ jsx25("path", { d: "M45 48 q5 -2.5 9 -.5 M66 48 q5 -2 9 .5", stroke: C.texto4, strokeWidth: "1.6", fill: "none", strokeLinecap: "round" }),
+    /* @__PURE__ */ jsx25("path", { d: "M59 60 q2 4 -1 7", stroke: C.texto3, strokeWidth: "1.4", fill: "none", strokeLinecap: "round" }),
     gear,
-    /* @__PURE__ */ jsx24("g", { transform: "translate(82,104) scale(1.5)", fill: "none", stroke: trim, strokeOpacity: ".85", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round", children: ICONOS2[G.
+    /* @__PURE__ */ jsx25("g", { transform: "translate(82,104) scale(1.5)", fill: "none", stroke: trim, strokeOpacity: ".85", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round", children: ICONOS2[G.
     icon] || ICONOS2.star })
   ] });
 }
 function Vital({ label, valor, barra, ultimo }) {
-  return /* @__PURE__ */ jsxs24("div", { style: { ...P.fv, ...ultimo ? P.fvUlt : {} }, children: [
-    /* @__PURE__ */ jsx24("span", { style: P.fl, children: label }),
-    /* @__PURE__ */ jsx24("b", { style: P.fvV, children: valor }),
-    barra != null ? /* @__PURE__ */ jsx24("i", { style: P.fbar, children: /* @__PURE__ */ jsx24("span", { style: { ...P.fbarU, width: Math.max(0, Math.min(100, barra * 100)).toFixed(1) + "%" } }) }) :
+  return /* @__PURE__ */ jsxs25("div", { style: { ...P.fv, ...ultimo ? P.fvUlt : {} }, children: [
+    /* @__PURE__ */ jsx25("span", { style: P.fl, children: label }),
+    /* @__PURE__ */ jsx25("b", { style: P.fvV, children: valor }),
+    barra != null ? /* @__PURE__ */ jsx25("i", { style: P.fbar, children: /* @__PURE__ */ jsx25("span", { style: { ...P.fbarU, width: Math.max(0, Math.min(100, barra * 100)).toFixed(1) + "%" } }) }) :
     null
   ] });
 }
@@ -87532,11 +88160,11 @@ function Ficha({ v, lang }) {
     return it;
   })() : [];
   const dpsTxt = dps ? dps.toFixed(1) + (wCur && wCur.approx ? "~" : "") : "—";
-  return /* @__PURE__ */ jsxs24("div", { className: "ficha", style: P.ficha, children: [
-    /* @__PURE__ */ jsxs24("div", { style: P.fichaEmb, children: [
-      /* @__PURE__ */ jsxs24("div", { style: P.fichaPortrait, children: [
+  return /* @__PURE__ */ jsxs25("div", { className: "ficha", style: P.ficha, children: [
+    /* @__PURE__ */ jsxs25("div", { style: P.fichaEmb, children: [
+      /* @__PURE__ */ jsxs25("div", { style: P.fichaPortrait, children: [
         charRetrato({ G, fac, simcRace: build.simc && build.simc.race, avatar: build.avatar, lang }),
-        /* @__PURE__ */ jsx24("span", { style: {
+        /* @__PURE__ */ jsx25("span", { style: {
           position: "absolute",
           right: 5,
           bottom: 5,
@@ -87549,54 +88177,54 @@ function Ficha({ v, lang }) {
           alignItems: "center",
           justifyContent: "center",
           color: G.accent || C.amarillo
-        }, children: /* @__PURE__ */ jsx24(Icono, { n: G.icon, size: 15 }) })
+        }, children: /* @__PURE__ */ jsx25(Icono, { n: G.icon, size: 15 }) })
       ] }),
-      /* @__PURE__ */ jsx24("div", { style: P.fichaCls, children: nombreClaseGuia(G, lang) }),
-      /* @__PURE__ */ jsxs24("div", { className: "ficha-lvl", style: P.fichaLvl, children: [
-        /* @__PURE__ */ jsx24("b", { style: P.fichaLvlB, children: lvl }),
-        /* @__PURE__ */ jsx24("span", { style: P.fichaLvlS, children: t(lang, "guia.ficha.nivel") })
+      /* @__PURE__ */ jsx25("div", { style: P.fichaCls, children: nombreClaseGuia(G, lang) }),
+      /* @__PURE__ */ jsxs25("div", { className: "ficha-lvl", style: P.fichaLvl, children: [
+        /* @__PURE__ */ jsx25("b", { style: P.fichaLvlB, children: lvl }),
+        /* @__PURE__ */ jsx25("span", { style: P.fichaLvlS, children: t(lang, "guia.ficha.nivel") })
       ] }),
-      /* @__PURE__ */ jsx24("div", { title: facLabel, style: { lineHeight: 0 }, children: facEscudo(fac, facLabel.charAt(0).toUpperCase()) }),
-      /* @__PURE__ */ jsxs24("div", { style: P.fichaAvbtns, children: [
-        /* @__PURE__ */ jsx24("button", { type: "button", style: P.btnMini, onClick: onAvatar, title: t(lang, "guia.ficha.capturaAyuda"), children: t(lang, "guia.ficha.captura") }),
-        build.avatar ? /* @__PURE__ */ jsx24("button", { type: "button", style: P.btnMini, onClick: onAvatarDel, title: t(lang, "guia.ficha.quitarAyuda"), children: t(lang, "guia.ficha.quitar") }) : null
+      /* @__PURE__ */ jsx25("div", { title: facLabel, style: { lineHeight: 0 }, children: facEscudo(fac, facLabel.charAt(0).toUpperCase()) }),
+      /* @__PURE__ */ jsxs25("div", { style: P.fichaAvbtns, children: [
+        /* @__PURE__ */ jsx25("button", { type: "button", style: P.btnMini, onClick: onAvatar, title: t(lang, "guia.ficha.capturaAyuda"), children: t(lang, "guia.ficha.captura") }),
+        build.avatar ? /* @__PURE__ */ jsx25("button", { type: "button", style: P.btnMini, onClick: onAvatarDel, title: t(lang, "guia.ficha.quitarAyuda"), children: t(lang, "guia.ficha.quitar") }) : null
       ] })
     ] }),
-    /* @__PURE__ */ jsxs24("div", { style: { minWidth: 0 }, children: [
-      /* @__PURE__ */ jsx24("div", { children: /* @__PURE__ */ jsx24("span", { style: { ...P.fichaName, ...build.name ? {} : P.fichaNameNon }, children: build.name || t(lang, "guia.ficha.personaje") }) }),
-      /* @__PURE__ */ jsxs24("div", { style: P.fichaSub, children: [
-        /* @__PURE__ */ jsx24(TextoRico, { html: G.title }),
+    /* @__PURE__ */ jsxs25("div", { style: { minWidth: 0 }, children: [
+      /* @__PURE__ */ jsx25("div", { children: /* @__PURE__ */ jsx25("span", { style: { ...P.fichaName, ...build.name ? {} : P.fichaNameNon }, children: build.name || t(lang, "guia.ficha.personaje") }) }),
+      /* @__PURE__ */ jsxs25("div", { style: P.fichaSub, children: [
+        /* @__PURE__ */ jsx25(TextoRico, { html: G.title }),
         " · ",
         facLabel
       ] }),
-      /* @__PURE__ */ jsxs24("div", { style: P.fichaVitals, children: [
-        /* @__PURE__ */ jsx24(Vital, { label: t(lang, "guia.ficha.dps"), valor: dpsTxt, ultimo: false }),
-        /* @__PURE__ */ jsx24(Vital, { label: t(lang, "guia.ficha.armas"), valor: `${wOwn}/${wTot}`, barra: wTot ? wOwn / wTot : null }),
-        /* @__PURE__ */ jsx24(Vital, { label: t(lang, "guia.ficha.loot"), valor: lootN, barra: lootTot ? lootN / lootTot : null }),
-        /* @__PURE__ */ jsx24(Vital, { label: t(lang, "guia.ficha.ruta"), valor: `${mileN}/${mileTot}`, barra: mileTot ? mileN / mileTot : null, ultimo: true })
+      /* @__PURE__ */ jsxs25("div", { style: P.fichaVitals, children: [
+        /* @__PURE__ */ jsx25(Vital, { label: t(lang, "guia.ficha.dps"), valor: dpsTxt, ultimo: false }),
+        /* @__PURE__ */ jsx25(Vital, { label: t(lang, "guia.ficha.armas"), valor: `${wOwn}/${wTot}`, barra: wTot ? wOwn / wTot : null }),
+        /* @__PURE__ */ jsx25(Vital, { label: t(lang, "guia.ficha.loot"), valor: lootN, barra: lootTot ? lootN / lootTot : null }),
+        /* @__PURE__ */ jsx25(Vital, { label: t(lang, "guia.ficha.ruta"), valor: `${mileN}/${mileTot}`, barra: mileTot ? mileN / mileTot : null, ultimo: true })
       ] }),
-      vit && realChips.length ? /* @__PURE__ */ jsxs24("div", { style: P.fichaReal, children: [
-        /* @__PURE__ */ jsx24("span", { style: P.fl, children: t(lang, "guia.ficha.real") }),
-        /* @__PURE__ */ jsx24("span", { style: P.frItems, children: realChips.map(([l, val], i) => /* @__PURE__ */ jsxs24("span", { children: [
+      vit && realChips.length ? /* @__PURE__ */ jsxs25("div", { style: P.fichaReal, children: [
+        /* @__PURE__ */ jsx25("span", { style: P.fl, children: t(lang, "guia.ficha.real") }),
+        /* @__PURE__ */ jsx25("span", { style: P.frItems, children: realChips.map(([l, val], i) => /* @__PURE__ */ jsxs25("span", { children: [
           l,
           " ",
-          /* @__PURE__ */ jsx24("b", { style: P.fichaRealB, children: val })
+          /* @__PURE__ */ jsx25("b", { style: P.fichaRealB, children: val })
         ] }, i)) })
       ] }) : null,
-      /* @__PURE__ */ jsx24("div", { style: P.fichaAttrs, children: attrs.map(([l, val]) => /* @__PURE__ */ jsxs24("div", { style: P.fa, children: [
-        /* @__PURE__ */ jsx24("span", { style: P.fl, children: l }),
-        /* @__PURE__ */ jsx24("b", { style: P.faB, children: val })
+      /* @__PURE__ */ jsx25("div", { style: P.fichaAttrs, children: attrs.map(([l, val]) => /* @__PURE__ */ jsxs25("div", { style: P.fa, children: [
+        /* @__PURE__ */ jsx25("span", { style: P.fl, children: l }),
+        /* @__PURE__ */ jsx25("b", { style: P.faB, children: val })
       ] }, l)) }),
-      /* @__PURE__ */ jsxs24("div", { style: P.fichaWeap, children: [
-        /* @__PURE__ */ jsxs24("div", { style: P.fw, children: [
-          /* @__PURE__ */ jsx24("span", { style: P.fl, children: t(lang, "guia.ficha.equipada") }),
-          /* @__PURE__ */ jsx24("b", { style: P.faB, children: wName }),
-          /* @__PURE__ */ jsx24("i", { style: P.fwI, children: dps ? dps.toFixed(1) + " dps" : "—" })
+      /* @__PURE__ */ jsxs25("div", { style: P.fichaWeap, children: [
+        /* @__PURE__ */ jsxs25("div", { style: P.fw, children: [
+          /* @__PURE__ */ jsx25("span", { style: P.fl, children: t(lang, "guia.ficha.equipada") }),
+          /* @__PURE__ */ jsx25("b", { style: P.faB, children: wName }),
+          /* @__PURE__ */ jsx25("i", { style: P.fwI, children: dps ? dps.toFixed(1) + " dps" : "—" })
         ] }),
-        /* @__PURE__ */ jsxs24("div", { style: P.fw, children: [
-          /* @__PURE__ */ jsx24("span", { style: P.fl, children: avail.length ? t(lang, "guia.ficha.mejorAhora") : t(lang, "guia.ficha.siguiente") }),
-          /* @__PURE__ */ jsx24("b", { style: P.faB, children: pick ? pick.n : "—" }),
-          /* @__PURE__ */ jsx24("i", { style: P.fwI, children: pick ? `${fmtDps(pick)} dps · ${pick.lvl <= lvl ? t(lang, "guia.rec.yaPodes") : t(lang, "guia.rec.req", { lvl: pick.lvl })}` : t(lang, "\
+        /* @__PURE__ */ jsxs25("div", { style: P.fw, children: [
+          /* @__PURE__ */ jsx25("span", { style: P.fl, children: avail.length ? t(lang, "guia.ficha.mejorAhora") : t(lang, "guia.ficha.siguiente") }),
+          /* @__PURE__ */ jsx25("b", { style: P.faB, children: pick ? pick.n : "—" }),
+          /* @__PURE__ */ jsx25("i", { style: P.fwI, children: pick ? `${fmtDps(pick)} dps · ${pick.lvl <= lvl ? t(lang, "guia.rec.yaPodes") : t(lang, "guia.rec.req", { lvl: pick.lvl })}` : t(lang, "\
 guia.ficha.sinMejoras") })
         ] })
       ] })
@@ -87607,9 +88235,9 @@ function SimcCard({ simc, G, lang }) {
   if (!simc || typeof simc !== "object") return null;
   const st = simc.stats || {};
   const helpers = simcHelpers(st);
-  const row = (label, val) => val == null || val === "" ? null : /* @__PURE__ */ jsxs24("div", { style: P.st, children: [
-    /* @__PURE__ */ jsx24("span", { style: P.muted, children: label }),
-    /* @__PURE__ */ jsx24("b", { style: P.stB, children: val })
+  const row = (label, val) => val == null || val === "" ? null : /* @__PURE__ */ jsxs25("div", { style: P.st, children: [
+    /* @__PURE__ */ jsx25("span", { style: P.muted, children: label }),
+    /* @__PURE__ */ jsx25("b", { style: P.stB, children: val })
   ] }, label);
   const vit = simcVitals(st);
   const SLOT_LBL = { main_hand: t(lang, "guia.simc.manoPrinc"), off_hand: t(lang, "guia.simc.manoIzq"), ranged: t(lang, "guia.simc.aDistancia") };
@@ -87636,36 +88264,36 @@ function SimcCard({ simc, G, lang }) {
     w ? (w.name || "arma") + (w.dps != null ? " · " + w.dps.toFixed(1) + " dps" : "") : null,
     simc.race
   ].filter(Boolean).join(" · ");
-  return /* @__PURE__ */ jsx24(
+  return /* @__PURE__ */ jsx25(
     Detalle,
     {
-      titulo: /* @__PURE__ */ jsxs24("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-        /* @__PURE__ */ jsx24(Icono, { n: "scroll", size: 14 }),
+      titulo: /* @__PURE__ */ jsxs25("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+        /* @__PURE__ */ jsx25(Icono, { n: "scroll", size: 14 }),
         t(lang, "guia.simc.tuPersonaje")
       ] }),
-      meta: /* @__PURE__ */ jsx24("span", { style: P.dmeta, children: sum }),
-      children: /* @__PURE__ */ jsxs24("div", { style: { paddingTop: 4 }, children: [
-        vit ? /* @__PURE__ */ jsxs24(Fragment19, { children: [
+      meta: /* @__PURE__ */ jsx25("span", { style: P.dmeta, children: sum }),
+      children: /* @__PURE__ */ jsxs25("div", { style: { paddingTop: 4 }, children: [
+        vit ? /* @__PURE__ */ jsxs25(Fragment20, { children: [
           (() => {
             const vrows = [];
             if (vit.hp != null) vrows.push([t(lang, "guia.ficha.vida"), vit.hp]);
             vit.powers.forEach((pp) => vrows.push(pp));
             if (vit.dpsChar != null) vrows.push(["DPS", vit.dpsChar.toFixed(1)]);
-            return vrows.length ? /* @__PURE__ */ jsx24("div", { style: P.statgrid, children: vrows.map((r) => row(r[0], r[1])) }) : null;
+            return vrows.length ? /* @__PURE__ */ jsx25("div", { style: P.statgrid, children: vrows.map((r) => row(r[0], r[1])) }) : null;
           })(),
-          vit.attrs.length ? /* @__PURE__ */ jsx24("div", { style: { ...P.muted, marginTop: 8 }, children: /* @__PURE__ */ jsx24("b", { style: { color: C.amarillo }, children: t(lang, "guia.simc.atrib\
+          vit.attrs.length ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, marginTop: 8 }, children: /* @__PURE__ */ jsx25("b", { style: { color: C.amarillo }, children: t(lang, "guia.simc.atrib\
 utos") }) }) : null,
-          vit.attrs.length ? /* @__PURE__ */ jsx24("div", { style: P.statgrid, children: vit.attrs.map((r) => row(r[0], r[1])) }) : null
+          vit.attrs.length ? /* @__PURE__ */ jsx25("div", { style: P.statgrid, children: vit.attrs.map((r) => row(r[0], r[1])) }) : null
         ] }) : null,
-        slots.length ? /* @__PURE__ */ jsxs24(Fragment19, { children: [
-          /* @__PURE__ */ jsx24("div", { style: { ...P.muted, marginTop: 8 }, children: /* @__PURE__ */ jsx24("b", { style: { color: C.amarillo }, children: t(lang, "guia.simc.danoSwing") }) }),
-          /* @__PURE__ */ jsx24("div", { style: P.statgrid, children: slots.map(([l, ww]) => /* @__PURE__ */ jsxs24("div", { style: P.st, children: [
-            /* @__PURE__ */ jsxs24("span", { style: P.muted, children: [
+        slots.length ? /* @__PURE__ */ jsxs25(Fragment20, { children: [
+          /* @__PURE__ */ jsx25("div", { style: { ...P.muted, marginTop: 8 }, children: /* @__PURE__ */ jsx25("b", { style: { color: C.amarillo }, children: t(lang, "guia.simc.danoSwing") }) }),
+          /* @__PURE__ */ jsx25("div", { style: P.statgrid, children: slots.map(([l, ww]) => /* @__PURE__ */ jsxs25("div", { style: P.st, children: [
+            /* @__PURE__ */ jsxs25("span", { style: P.muted, children: [
               l,
               " — ",
               ww.name || "?"
             ] }),
-            /* @__PURE__ */ jsxs24("b", { style: P.stB, children: [
+            /* @__PURE__ */ jsxs25("b", { style: P.stB, children: [
               ww.range.min.toFixed(1),
               "–",
               ww.range.mx.toFixed(1),
@@ -87676,24 +88304,24 @@ utos") }) }) : null,
             ] })
           ] }, l)) })
         ] }) : null,
-        w ? /* @__PURE__ */ jsxs24("div", { style: { ...P.statgrid, marginTop: 8 }, children: [
-          /* @__PURE__ */ jsxs24("div", { style: { ...P.st, gridColumn: "1/-1" }, children: [
-            /* @__PURE__ */ jsx24("span", { style: P.muted, children: t(lang, "guia.simc.armaEquipada") }),
-            /* @__PURE__ */ jsxs24("b", { style: { ...P.stB, color: C.verde }, children: [
+        w ? /* @__PURE__ */ jsxs25("div", { style: { ...P.statgrid, marginTop: 8 }, children: [
+          /* @__PURE__ */ jsxs25("div", { style: { ...P.st, gridColumn: "1/-1" }, children: [
+            /* @__PURE__ */ jsx25("span", { style: P.muted, children: t(lang, "guia.simc.armaEquipada") }),
+            /* @__PURE__ */ jsxs25("b", { style: { ...P.stB, color: C.verde }, children: [
               w.name || "arma",
               " · ",
               real != null ? real.toFixed(1) + " dps" : "?"
             ] })
           ] }),
           w.match ? row(t(lang, "guia.simc.tablaArma"), w.match.dps.toFixed(1) + " dps" + (w.match.approx ? " ~" : "")) : null,
-          delta != null && Math.abs(delta) >= 0.3 ? /* @__PURE__ */ jsx24("div", { style: { ...P.muted, gridColumn: "1/-1", fontSize: 11.5 }, children: t(lang, "guia.simc.deltaReal", { real: real.toFixed(
+          delta != null && Math.abs(delta) >= 0.3 ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, gridColumn: "1/-1", fontSize: 11.5 }, children: t(lang, "guia.simc.deltaReal", { real: real.toFixed(
           1) }) }) : null,
-          !w.match && w.name ? /* @__PURE__ */ jsx24("div", { style: { ...P.muted, gridColumn: "1/-1", fontSize: 11.5 }, children: t(lang, "guia.simc.noEnTabla", { arma: w.name }) }) : null
+          !w.match && w.name ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, gridColumn: "1/-1", fontSize: 11.5 }, children: t(lang, "guia.simc.noEnTabla", { arma: w.name }) }) : null
         ] }) : null,
-        rows.filter((r) => r[1] != null && r[1] !== "").length ? /* @__PURE__ */ jsx24("div", { style: P.statgrid, children: rows.filter((r) => r[1] != null && r[1] !== "").map((r) => row(r[0], r[1])) }) :
+        rows.filter((r) => r[1] != null && r[1] !== "").length ? /* @__PURE__ */ jsx25("div", { style: P.statgrid, children: rows.filter((r) => r[1] != null && r[1] !== "").map((r) => row(r[0], r[1])) }) :
         null,
-        G.simc && G.simc.pet && (p.pet_family || p.pet_happiness) ? /* @__PURE__ */ jsxs24("div", { style: { ...P.muted, marginTop: 8 }, children: [
-          /* @__PURE__ */ jsxs24("b", { style: { color: C.verde }, children: [
+        G.simc && G.simc.pet && (p.pet_family || p.pet_happiness) ? /* @__PURE__ */ jsxs25("div", { style: { ...P.muted, marginTop: 8 }, children: [
+          /* @__PURE__ */ jsxs25("b", { style: { color: C.verde }, children: [
             t(lang, "guia.simc.pet"),
             ":"
           ] }),
@@ -87707,21 +88335,21 @@ utos") }) }) : null,
           petHappyText(p.pet_happiness),
           hab ? ` · ${hab} ${t(lang, "guia.simc.habilidades")}` : ""
         ] }) : null,
-        meta.length ? /* @__PURE__ */ jsx24("div", { style: { ...P.chipln, marginTop: 8 }, children: meta.map((x) => /* @__PURE__ */ jsx24(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: x },
+        meta.length ? /* @__PURE__ */ jsx25("div", { style: { ...P.chipln, marginTop: 8 }, children: meta.map((x) => /* @__PURE__ */ jsx25(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: x },
         x)) }) : null,
-        simc.professions && simc.professions.length ? /* @__PURE__ */ jsx24("div", { style: { ...P.chipln, marginTop: 4 }, children: simc.professions.map((pp, i) => /* @__PURE__ */ jsxs24(Placa, { tono: "\
+        simc.professions && simc.professions.length ? /* @__PURE__ */ jsx25("div", { style: { ...P.chipln, marginTop: 4 }, children: simc.professions.map((pp, i) => /* @__PURE__ */ jsxs25(Placa, { tono: "\
 plain", estilo: { marginLeft: 0 }, children: [
           pp[0],
           pp[1] != null ? " " + pp[1] : ""
         ] }, i)) }) : null,
-        /* @__PURE__ */ jsx24("div", { style: { ...P.muted, marginTop: 8 }, children: t(lang, "guia.simc.fecha", { fecha: fecha3 }) })
+        /* @__PURE__ */ jsx25("div", { style: { ...P.muted, marginTop: 8 }, children: t(lang, "guia.simc.fecha", { fecha: fecha3 }) })
       ] })
     }
   );
 }
 
 // src/vistas/guia/recomendador.jsx
-import { Fragment as Fragment20, jsx as jsx25, jsxs as jsxs25 } from "react/jsx-runtime";
+import { Fragment as Fragment21, jsx as jsx26, jsxs as jsxs26 } from "react/jsx-runtime";
 agregarTextos({
   "guia.rec.donde": "Dónde levelear ahora",
   "guia.rec.rango": "rango {min}-{max} · {realm}",
@@ -87806,17 +88434,17 @@ function VistaRec({ v, lang }) {
   const nextShow = availL.length ? [] : nextL.slice(0, 3);
   const nextFold = availL.length ? nextL : nextL.slice(3);
   const foldLabel = availL.length ? t(lang, "guia.rec.mejoras") : t(lang, "guia.rec.mas", { n: nextFold.length });
-  const wline = (w, ultimo) => /* @__PURE__ */ jsx25(Wline, { w, lvl, dps, tipos, lang, ultimo }, w.id);
-  return /* @__PURE__ */ jsxs25(Fragment20, { children: [
-    /* @__PURE__ */ jsx25(Tarjeta, { titulo: t(lang, "guia.ficha.personaje"), extra: /* @__PURE__ */ jsx25(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx25(Ficha, { v, lang }) }),
-    ownedBetter ? /* @__PURE__ */ jsx25(
+  const wline = (w, ultimo) => /* @__PURE__ */ jsx26(Wline, { w, lvl, dps, tipos, lang, ultimo }, w.id);
+  return /* @__PURE__ */ jsxs26(Fragment21, { children: [
+    /* @__PURE__ */ jsx26(Tarjeta, { titulo: t(lang, "guia.ficha.personaje"), extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx26(Ficha, { v, lang }) }),
+    ownedBetter ? /* @__PURE__ */ jsx26(
       Tarjeta,
       {
         titulo: t(lang, "guia.rec.warnMejor"),
         estilo: { borderLeft: `3px solid ${C.amarillo}` },
-        extra: /* @__PURE__ */ jsx25(Origen, { f: "curado", lang }),
-        children: /* @__PURE__ */ jsxs25("div", { children: [
-          /* @__PURE__ */ jsx25(NombreCalidad, { q: ownedBetter.q, children: ownedBetter.n }),
+        extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }),
+        children: /* @__PURE__ */ jsxs26("div", { children: [
+          /* @__PURE__ */ jsx26(NombreCalidad, { q: ownedBetter.q, children: ownedBetter.n }),
           " (",
           fmtDps(ownedBetter),
           " dps) ",
@@ -87824,38 +88452,38 @@ function VistaRec({ v, lang }) {
         ] })
       }
     ) : null,
-    recHtml ? /* @__PURE__ */ jsx25(Tarjeta, { titulo: t(lang, "guia.rec.recomendaciones"), extra: /* @__PURE__ */ jsx25(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx25(TextoRico, { html: recHtml }) }) :
+    recHtml ? /* @__PURE__ */ jsx26(Tarjeta, { titulo: t(lang, "guia.rec.recomendaciones"), extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx26(TextoRico, { html: recHtml }) }) :
     null,
-    band ? /* @__PURE__ */ jsxs25(Tarjeta, { estilo: { borderLeft: `3px solid ${C.acento}` }, titulo: t(lang, "guia.rec.donde"), extra: /* @__PURE__ */ jsx25(Origen, { f: "curado", lang }), children: [
-      /* @__PURE__ */ jsx25("div", { style: S.sub, children: t(lang, "guia.rec.rango", { min: band.min, max: band.max, realm: realmLabel }) }),
-      /* @__PURE__ */ jsx25("div", { style: P.zonaBig, children: band.zones }),
-      band.notes ? /* @__PURE__ */ jsx25("div", { style: { ...P.tip, marginTop: 6 }, children: /* @__PURE__ */ jsx25(TextoRico, { html: band.notes }) }) : null,
-      band.dung ? /* @__PURE__ */ jsxs25("div", { style: { ...P.tip, marginTop: 4 }, children: [
-        /* @__PURE__ */ jsx25("b", { style: { color: C.amarillo }, children: t(lang, "guia.rec.dungeonsLbl") }),
+    band ? /* @__PURE__ */ jsxs26(Tarjeta, { estilo: { borderLeft: `3px solid ${C.acento}` }, titulo: t(lang, "guia.rec.donde"), extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }), children: [
+      /* @__PURE__ */ jsx26("div", { style: S.sub, children: t(lang, "guia.rec.rango", { min: band.min, max: band.max, realm: realmLabel }) }),
+      /* @__PURE__ */ jsx26("div", { style: P.zonaBig, children: band.zones }),
+      band.notes ? /* @__PURE__ */ jsx26("div", { style: { ...P.tip, marginTop: 6 }, children: /* @__PURE__ */ jsx26(TextoRico, { html: band.notes }) }) : null,
+      band.dung ? /* @__PURE__ */ jsxs26("div", { style: { ...P.tip, marginTop: 4 }, children: [
+        /* @__PURE__ */ jsx26("b", { style: { color: C.amarillo }, children: t(lang, "guia.rec.dungeonsLbl") }),
         " ",
-        /* @__PURE__ */ jsx25(TextoRico, { html: band.dung })
+        /* @__PURE__ */ jsx26(TextoRico, { html: band.dung })
       ] }) : null,
-      nextBand ? /* @__PURE__ */ jsxs25("div", { style: { ...P.tip, marginTop: 6 }, children: [
+      nextBand ? /* @__PURE__ */ jsxs26("div", { style: { ...P.tip, marginTop: 6 }, children: [
         t(lang, "guia.rec.despues", { min: nextBand.min }),
         " ",
-        /* @__PURE__ */ jsx25("b", { children: nextBand.zones })
+        /* @__PURE__ */ jsx26("b", { children: nextBand.zones })
       ] }) : null
     ] }) : null,
-    /* @__PURE__ */ jsx25(Tarjeta, { estilo: { borderLeft: `3px solid ${C.amarillo}` }, titulo: t(lang, "guia.rec.proximas"), extra: /* @__PURE__ */ jsxs25(Fragment20, { children: [
-      /* @__PURE__ */ jsx25("span", { style: { ...P.muted, textTransform: "none", letterSpacing: 0, fontWeight: 400 }, children: subArmas }),
-      /* @__PURE__ */ jsx25(Origen, { f: "curado", lang })
-    ] }), children: !cands.length ? /* @__PURE__ */ jsx25("div", { style: P.muted, children: dps >= 29 ? t(lang, "guia.rec.nadaPre") : t(lang, "guia.rec.nadaSub") }) : /* @__PURE__ */ jsxs25(Fragment20,
+    /* @__PURE__ */ jsx26(Tarjeta, { estilo: { borderLeft: `3px solid ${C.amarillo}` }, titulo: t(lang, "guia.rec.proximas"), extra: /* @__PURE__ */ jsxs26(Fragment21, { children: [
+      /* @__PURE__ */ jsx26("span", { style: { ...P.muted, textTransform: "none", letterSpacing: 0, fontWeight: 400 }, children: subArmas }),
+      /* @__PURE__ */ jsx26(Origen, { f: "curado", lang })
+    ] }), children: !cands.length ? /* @__PURE__ */ jsx26("div", { style: P.muted, children: dps >= 29 ? t(lang, "guia.rec.nadaPre") : t(lang, "guia.rec.nadaSub") }) : /* @__PURE__ */ jsxs26(Fragment21,
     { children: [
-      availShow.length ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, marginBottom: 2 }, children: t(lang, "guia.rec.disponibles") }) : null,
+      availShow.length ? /* @__PURE__ */ jsx26("div", { style: { ...P.muted, marginBottom: 2 }, children: t(lang, "guia.rec.disponibles") }) : null,
       availShow.map((w, i) => wline(w, i === availShow.length - 1 && !nextShow.length && !nextFold.length)),
-      nextShow.length ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, margin: "8px 0 2px" }, children: t(lang, "guia.rec.proxLista") }) : null,
+      nextShow.length ? /* @__PURE__ */ jsx26("div", { style: { ...P.muted, margin: "8px 0 2px" }, children: t(lang, "guia.rec.proxLista") }) : null,
       nextShow.map((w, i) => wline(w, i === nextShow.length - 1)),
-      nextFold.length ? /* @__PURE__ */ jsx25(Detalle, { titulo: foldLabel, meta: `(${nextFold.length})`, abierto: false, children: nextFold.map((w, i) => wline(w, i === nextFold.length - 1)) }) : null
+      nextFold.length ? /* @__PURE__ */ jsx26(Detalle, { titulo: foldLabel, meta: `(${nextFold.length})`, abierto: false, children: nextFold.map((w, i) => wline(w, i === nextFold.length - 1)) }) : null
     ] }) }),
-    dungs.length ? /* @__PURE__ */ jsxs25(Fragment20, { children: [
-      /* @__PURE__ */ jsxs25("div", { style: P.bandhead, children: [
-        /* @__PURE__ */ jsx25("span", { children: t(lang, "guia.rec.dgnRango") }),
-        /* @__PURE__ */ jsxs25("span", { style: P.bandheadZn, children: [
+    dungs.length ? /* @__PURE__ */ jsxs26(Fragment21, { children: [
+      /* @__PURE__ */ jsxs26("div", { style: P.bandhead, children: [
+        /* @__PURE__ */ jsx26("span", { children: t(lang, "guia.rec.dgnRango") }),
+        /* @__PURE__ */ jsxs26("span", { style: P.bandheadZn, children: [
           dungs.length,
           " · ",
           t(lang, "guia.rec.abrirLoot")
@@ -87864,29 +88492,29 @@ function VistaRec({ v, lang }) {
       dungs.map((d) => {
         const soon = lvl < d.r[0], late = lvl > d.r[1], inR = !soon && !late;
         const diff = d.r[0] - lvl;
-        return /* @__PURE__ */ jsxs25(
+        return /* @__PURE__ */ jsxs26(
           Detalle,
           {
             abierto: false,
             estilo: inR ? { borderLeft: `3px solid ${C.verde}` } : {},
             titulo: d.n,
             meta: `${d.loc} · ${d.r[0]}-${d.r[1]}`,
-            extra: /* @__PURE__ */ jsxs25(Fragment20, { children: [
+            extra: /* @__PURE__ */ jsxs26(Fragment21, { children: [
               locPlaca(d.cont, lang),
-              d.key ? /* @__PURE__ */ jsx25(Placa, { tono: "now", children: t(lang, "guia.rec.clave") }) : null,
-              soon ? /* @__PURE__ */ jsx25(Placa, { tono: "soon", children: diff <= 1 ? t(lang, "guia.rec.enNivel", { n: diff }) : t(lang, "guia.rec.enNiveles", { n: diff }) }) : late ? /* @__PURE__ */ jsx25(
-              Placa, { tono: "plain", children: t(lang, "guia.rec.yaPasada") }) : /* @__PURE__ */ jsx25(Placa, { tono: "now", children: t(lang, "guia.rec.disponible") }),
-              /* @__PURE__ */ jsx25("span", { style: { ...P.dprog, marginLeft: "auto" }, children: t(lang, "guia.rec.items", { n: (d.loot || []).length }) }),
-              /* @__PURE__ */ jsx25(Origen, { f: "curado", lang })
+              d.key ? /* @__PURE__ */ jsx26(Placa, { tono: "now", children: t(lang, "guia.rec.clave") }) : null,
+              soon ? /* @__PURE__ */ jsx26(Placa, { tono: "soon", children: diff <= 1 ? t(lang, "guia.rec.enNivel", { n: diff }) : t(lang, "guia.rec.enNiveles", { n: diff }) }) : late ? /* @__PURE__ */ jsx26(
+              Placa, { tono: "plain", children: t(lang, "guia.rec.yaPasada") }) : /* @__PURE__ */ jsx26(Placa, { tono: "now", children: t(lang, "guia.rec.disponible") }),
+              /* @__PURE__ */ jsx26("span", { style: { ...P.dprog, marginLeft: "auto" }, children: t(lang, "guia.rec.items", { n: (d.loot || []).length }) }),
+              /* @__PURE__ */ jsx26(Origen, { f: "curado", lang })
             ] }),
             children: [
-              d.note ? /* @__PURE__ */ jsx25("div", { style: { ...P.muted, marginBottom: 6 }, children: /* @__PURE__ */ jsx25(TextoRico, { html: d.note }) }) : null,
-              (d.loot || []).map((l, i) => /* @__PURE__ */ jsx25("div", { style: { ...P.loot, ...i === (d.loot || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs25("span", { children: [
-                /* @__PURE__ */ jsx25(NombreCalidad, { q: "rare", children: l[0] }),
+              d.note ? /* @__PURE__ */ jsx26("div", { style: { ...P.muted, marginBottom: 6 }, children: /* @__PURE__ */ jsx26(TextoRico, { html: d.note }) }) : null,
+              (d.loot || []).map((l, i) => /* @__PURE__ */ jsx26("div", { style: { ...P.loot, ...i === (d.loot || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs26("span", { children: [
+                /* @__PURE__ */ jsx26(NombreCalidad, { q: "rare", children: l[0] }),
                 " ",
-                /* @__PURE__ */ jsxs25("span", { style: P.muted, children: [
+                /* @__PURE__ */ jsxs26("span", { style: P.muted, children: [
                   "— ",
-                  /* @__PURE__ */ jsx25(TextoRico, { html: l[1] })
+                  /* @__PURE__ */ jsx26(TextoRico, { html: l[1] })
                 ] })
               ] }) }, i))
             ]
@@ -87895,37 +88523,37 @@ function VistaRec({ v, lang }) {
         );
       })
     ] }) : null,
-    miles.length ? /* @__PURE__ */ jsx25(
+    miles.length ? /* @__PURE__ */ jsx26(
       Detalle,
       {
-        titulo: /* @__PURE__ */ jsxs25("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx25(Icono, { n: "route", size: 14 }),
+        titulo: /* @__PURE__ */ jsxs26("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+          /* @__PURE__ */ jsx26(Icono, { n: "route", size: 14 }),
           t(lang, "guia.rec.hitos")
         ] }),
         meta: t(lang, "guia.rec.hitosSub", { n: miles.length, min: lvl - 2, max: lvl + 10 }),
-        extra: /* @__PURE__ */ jsx25(Origen, { f: "curado", lang }),
+        extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }),
         children: miles.map(({ m, i }) => {
           const k = m.lvl + "|" + i, done = ss.has(k);
-          return /* @__PURE__ */ jsxs25("div", { style: { ...P.mst, ...i === miles.length - 1 ? P.mstUlt : {}, ...done ? { opacity: 0.45 } : {} }, children: [
-            /* @__PURE__ */ jsx25("span", { style: P.mstLvl, children: m.lvl }),
-            /* @__PURE__ */ jsxs25("span", { style: P.mstTxt, children: [
-              /* @__PURE__ */ jsx25(Placa, { tono: "cat", estilo: { marginLeft: 0 }, children: m.cat }),
+          return /* @__PURE__ */ jsxs26("div", { style: { ...P.mst, ...i === miles.length - 1 ? P.mstUlt : {}, ...done ? { opacity: 0.45 } : {} }, children: [
+            /* @__PURE__ */ jsx26("span", { style: P.mstLvl, children: m.lvl }),
+            /* @__PURE__ */ jsxs26("span", { style: P.mstTxt, children: [
+              /* @__PURE__ */ jsx26(Placa, { tono: "cat", estilo: { marginLeft: 0 }, children: m.cat }),
               " ",
               m.loc ? locPlaca(m.loc, lang) : null,
               " ",
-              /* @__PURE__ */ jsx25(TextoRico, { html: m.txt })
+              /* @__PURE__ */ jsx26(TextoRico, { html: m.txt })
             ] })
           ] }, k);
         })
       }
     ) : null,
-    /* @__PURE__ */ jsx25("div", { style: P.tip, children: t(lang, "guia.rec.footer") })
+    /* @__PURE__ */ jsx26("div", { style: P.tip, children: t(lang, "guia.rec.footer") })
   ] });
 }
 
 // src/vistas/guia/armas.jsx
 import { Checkbox as Checkbox10 } from "@hermes/plugin-sdk";
-import { jsx as jsx26, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx27, jsxs as jsxs27 } from "react/jsx-runtime";
 agregarTextos({
   "guia.armas.arma": "Arma",
   "guia.armas.tipo": "Tipo",
@@ -87965,9 +88593,9 @@ function VistaArmas({ v, lang }) {
     const r = setWeaponOwnedEstado(b, w.id, checked, { weapons, dungeons: G.dungeons || [] });
     return { ...b, owned: r.owned, gear: r.gear };
   });
-  return /* @__PURE__ */ jsxs26(Tarjeta, { extra: /* @__PURE__ */ jsx26(Origen, { f: "curado", lang }), children: [
-    /* @__PURE__ */ jsxs26("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-      (G.typeFilters || []).map((f) => /* @__PURE__ */ jsx26(
+  return /* @__PURE__ */ jsxs27(Tarjeta, { extra: /* @__PURE__ */ jsx27(Origen, { f: "curado", lang }), children: [
+    /* @__PURE__ */ jsxs27("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+      (G.typeFilters || []).map((f) => /* @__PURE__ */ jsx27(
         "button",
         {
           type: "button",
@@ -87977,61 +88605,61 @@ function VistaArmas({ v, lang }) {
         },
         f[0]
       )),
-      /* @__PURE__ */ jsxs26("label", { style: { display: "flex", gap: 6, alignItems: "center", marginLeft: 8, cursor: "pointer", fontSize: 12, color: C.texto2 }, children: [
-        /* @__PURE__ */ jsx26(Checkbox10, { checked: !!build.who, onCheckedChange: (val) => guardar((b) => ({ ...b, who: !!val })) }),
+      /* @__PURE__ */ jsxs27("label", { style: { display: "flex", gap: 6, alignItems: "center", marginLeft: 8, cursor: "pointer", fontSize: 12, color: C.texto2 }, children: [
+        /* @__PURE__ */ jsx27(Checkbox10, { checked: !!build.who, onCheckedChange: (val) => guardar((b) => ({ ...b, who: !!val })) }),
         t(lang, "guia.armas.ocultar")
       ] }),
-      /* @__PURE__ */ jsxs26("span", { style: { ...P.muted, marginLeft: "auto" }, children: [
+      /* @__PURE__ */ jsxs27("span", { style: { ...P.muted, marginLeft: "auto" }, children: [
         t(lang, "guia.armas.obtenidas"),
         " ",
-        /* @__PURE__ */ jsxs26("b", { children: [
+        /* @__PURE__ */ jsxs27("b", { children: [
           cnt,
           "/",
           weapons.length
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs26("div", { style: P.tablaScroll, children: [
-      /* @__PURE__ */ jsxs26("table", { style: S.tabla, children: [
-        /* @__PURE__ */ jsx26("thead", { children: /* @__PURE__ */ jsxs26("tr", { children: [
-          /* @__PURE__ */ jsx26("th", { style: S.th }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.arma") }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.tipo") }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.dps") }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.req") }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.delta") }),
-          /* @__PURE__ */ jsx26("th", { style: S.th, children: t(lang, "guia.armas.fuente") })
+    /* @__PURE__ */ jsxs27("div", { style: P.tablaScroll, children: [
+      /* @__PURE__ */ jsxs27("table", { style: S.tabla, children: [
+        /* @__PURE__ */ jsx27("thead", { children: /* @__PURE__ */ jsxs27("tr", { children: [
+          /* @__PURE__ */ jsx27("th", { style: S.th }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.arma") }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.tipo") }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.dps") }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.req") }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.delta") }),
+          /* @__PURE__ */ jsx27("th", { style: S.th, children: t(lang, "guia.armas.fuente") })
         ] }) }),
-        /* @__PURE__ */ jsx26("tbody", { children: list.map((w) => {
+        /* @__PURE__ */ jsx27("tbody", { children: list.map((w) => {
           const own = os.has(w.id), eq = build.cur === w.id, dlt = w.dps - dps;
-          return /* @__PURE__ */ jsxs26("tr", { className: (own ? "owned " : "") + (eq ? "equipped" : ""), style: { ...own ? P.trOwned : {}, ...eq ? P.trEq : {} }, children: [
-            /* @__PURE__ */ jsx26("td", { style: S.td, children: /* @__PURE__ */ jsx26(Checkbox10, { "data-wid": w.id, checked: own, onCheckedChange: (val) => toggleW(w, val) }) }),
-            /* @__PURE__ */ jsxs26("td", { style: S.td, children: [
-              /* @__PURE__ */ jsx26(NombreCalidad, { q: w.q, children: /* @__PURE__ */ jsx26("b", { children: w.n }) }),
-              eq ? /* @__PURE__ */ jsx26(Placa, { tono: "eq", children: t(lang, "guia.armas.equipada") }) : null,
-              w.note ? /* @__PURE__ */ jsx26("div", { style: { ...P.muted, fontSize: 11 }, children: /* @__PURE__ */ jsx26("i", { children: /* @__PURE__ */ jsx26(TextoRico, { html: w.note }) }) }) : null
+          return /* @__PURE__ */ jsxs27("tr", { className: (own ? "owned " : "") + (eq ? "equipped" : ""), style: { ...own ? P.trOwned : {}, ...eq ? P.trEq : {} }, children: [
+            /* @__PURE__ */ jsx27("td", { style: S.td, children: /* @__PURE__ */ jsx27(Checkbox10, { "data-wid": w.id, checked: own, onCheckedChange: (val) => toggleW(w, val) }) }),
+            /* @__PURE__ */ jsxs27("td", { style: S.td, children: [
+              /* @__PURE__ */ jsx27(NombreCalidad, { q: w.q, children: /* @__PURE__ */ jsx27("b", { children: w.n }) }),
+              eq ? /* @__PURE__ */ jsx27(Placa, { tono: "eq", children: t(lang, "guia.armas.equipada") }) : null,
+              w.note ? /* @__PURE__ */ jsx27("div", { style: { ...P.muted, fontSize: 11 }, children: /* @__PURE__ */ jsx27("i", { children: /* @__PURE__ */ jsx27(TextoRico, { html: w.note }) }) }) : null
             ] }),
-            /* @__PURE__ */ jsxs26("td", { style: S.td, children: [
+            /* @__PURE__ */ jsxs27("td", { style: S.td, children: [
               tipos[w.t] || w.t,
-              w.eng ? /* @__PURE__ */ jsx26(Placa, { tono: "eng", estilo: { marginLeft: 4 }, children: "ENG" }) : null
+              w.eng ? /* @__PURE__ */ jsx27(Placa, { tono: "eng", estilo: { marginLeft: 4 }, children: "ENG" }) : null
             ] }),
-            /* @__PURE__ */ jsx26("td", { style: S.td, children: /* @__PURE__ */ jsx26("b", { children: fmtDps(w) }) }),
-            /* @__PURE__ */ jsx26("td", { style: S.td, children: w.lvl }),
-            /* @__PURE__ */ jsx26("td", { style: { ...S.td, color: dlt > 0 ? C.verde : C.texto3 }, children: dps ? (dlt > 0 ? "+" : "") + dlt.toFixed(1) : "—" }),
-            /* @__PURE__ */ jsx26("td", { style: { ...S.td, ...P.muted }, children: /* @__PURE__ */ jsx26(TextoRico, { html: w.src }) })
+            /* @__PURE__ */ jsx27("td", { style: S.td, children: /* @__PURE__ */ jsx27("b", { children: fmtDps(w) }) }),
+            /* @__PURE__ */ jsx27("td", { style: S.td, children: w.lvl }),
+            /* @__PURE__ */ jsx27("td", { style: { ...S.td, color: dlt > 0 ? C.verde : C.texto3 }, children: dps ? (dlt > 0 ? "+" : "") + dlt.toFixed(1) : "—" }),
+            /* @__PURE__ */ jsx27("td", { style: { ...S.td, ...P.muted }, children: /* @__PURE__ */ jsx27(TextoRico, { html: w.src }) })
           ] }, w.id);
         }) })
       ] }),
-      !list.length ? /* @__PURE__ */ jsx26("div", { style: { ...P.muted, padding: "8px 0" }, children: t(lang, "guia.armas.vacia") }) : null
+      !list.length ? /* @__PURE__ */ jsx27("div", { style: { ...P.muted, padding: "8px 0" }, children: t(lang, "guia.armas.vacia") }) : null
     ] }),
-    /* @__PURE__ */ jsx26("div", { style: P.tip, children: t(lang, "guia.armas.approx") })
+    /* @__PURE__ */ jsx27("div", { style: P.tip, children: t(lang, "guia.armas.approx") })
   ] });
 }
 
 // src/vistas/guia/macros.jsx
-import { useEffect as useEffect11, useRef as useRef4, useState as useState18 } from "react";
-import { Button as Button11, SearchField as SearchField3, SegmentedControl as SegmentedControl5 } from "@hermes/plugin-sdk";
-import { Fragment as Fragment21, jsx as jsx27, jsxs as jsxs27 } from "react/jsx-runtime";
+import { useEffect as useEffect12, useRef as useRef4, useState as useState19 } from "react";
+import { Button as Button12, SearchField as SearchField3, SegmentedControl as SegmentedControl6 } from "@hermes/plugin-sdk";
+import { Fragment as Fragment22, jsx as jsx28, jsxs as jsxs28 } from "react/jsx-runtime";
 agregarTextos({
   "guia.mac.titulo": "Macros meta — WoW: Forever",
   "guia.mac.usables": "{u} de {t} usables a tu nivel",
@@ -88152,26 +88780,26 @@ var MROW_ESTADO = {
 function Tecla({ b, sctx, onJump, lang }) {
   const v = slotView(b, sctx);
   const est = KC_ESTADO[v.cls] || {};
-  const inner = /* @__PURE__ */ jsxs27(Fragment21, { children: [
-    /* @__PURE__ */ jsx27("span", { style: P.kk, children: b.k }),
-    v.mods && v.mods.length ? /* @__PURE__ */ jsx27("span", { style: P.km, children: v.mods.join(" ") }) : null,
-    /* @__PURE__ */ jsx27("span", { style: P.kn, children: v.t }),
-    /* @__PURE__ */ jsx27("span", { style: { ...P.ks, ...est.ks || {} }, children: subBarra(v, lang) })
+  const inner = /* @__PURE__ */ jsxs28(Fragment22, { children: [
+    /* @__PURE__ */ jsx28("span", { style: P.kk, children: b.k }),
+    v.mods && v.mods.length ? /* @__PURE__ */ jsx28("span", { style: P.km, children: v.mods.join(" ") }) : null,
+    /* @__PURE__ */ jsx28("span", { style: P.kn, children: v.t }),
+    /* @__PURE__ */ jsx28("span", { style: { ...P.ks, ...est.ks || {} }, children: subBarra(v, lang) })
   ] });
   const estilo = { ...P.kcBase, ...est, cursor: v.mi >= 0 ? "pointer" : "default" };
-  if (v.mi >= 0) return /* @__PURE__ */ jsx27("button", { type: "button", className: "kc", style: estilo, title: v.tip, onClick: () => onJump(v.mi), children: inner });
-  return /* @__PURE__ */ jsx27("div", { className: "kc", style: estilo, title: v.tip, children: inner });
+  if (v.mi >= 0) return /* @__PURE__ */ jsx28("button", { type: "button", className: "kc", style: estilo, title: v.tip, onClick: () => onJump(v.mi), children: inner });
+  return /* @__PURE__ */ jsx28("div", { className: "kc", style: estilo, title: v.tip, children: inner });
 }
 function Raton({ b, sctx, onJump, lang }) {
   const v = slotView(b, sctx);
-  const inner = /* @__PURE__ */ jsxs27(Fragment21, { children: [
-    /* @__PURE__ */ jsx27("span", { style: P.mrowMk, children: b.k }),
-    /* @__PURE__ */ jsx27("span", { style: { flex: 1, minWidth: 0 }, children: v.t }),
-    /* @__PURE__ */ jsx27("span", { style: P.mrowKs, children: subBarra(v, lang) })
+  const inner = /* @__PURE__ */ jsxs28(Fragment22, { children: [
+    /* @__PURE__ */ jsx28("span", { style: P.mrowMk, children: b.k }),
+    /* @__PURE__ */ jsx28("span", { style: { flex: 1, minWidth: 0 }, children: v.t }),
+    /* @__PURE__ */ jsx28("span", { style: P.mrowKs, children: subBarra(v, lang) })
   ] });
   const estilo = { ...P.mrow, ...MROW_ESTADO[v.cls] || {}, cursor: v.mi >= 0 ? "pointer" : "default" };
-  if (v.mi >= 0) return /* @__PURE__ */ jsx27("button", { type: "button", className: "mrow", style: estilo, title: v.tip, onClick: () => onJump(v.mi), children: inner });
-  return /* @__PURE__ */ jsx27("div", { className: "mrow", style: estilo, title: v.tip, children: inner });
+  if (v.mi >= 0) return /* @__PURE__ */ jsx28("button", { type: "button", className: "mrow", style: estilo, title: v.tip, onClick: () => onJump(v.mi), children: inner });
+  return /* @__PURE__ */ jsx28("div", { className: "mrow", style: estilo, title: v.tip, children: inner });
 }
 function VistaBarra({ v, lang, onJump }) {
   const { G, build, lvl } = v;
@@ -88181,76 +88809,76 @@ function VistaBarra({ v, lang, onJump }) {
   const unit = "((100% - 36px)/7 + 6px)";
   const sctx = { mdg: !!build.mdg, spec: build.spec, lvl, macros: G.macros || [] };
   const specN = (G.specs || {})[build.spec] || build.spec;
-  return /* @__PURE__ */ jsxs27(Tarjeta, { titulo: /* @__PURE__ */ jsxs27("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-    /* @__PURE__ */ jsx27(Icono, { n: "kbd", size: 14 }),
+  return /* @__PURE__ */ jsxs28(Tarjeta, { titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
+    /* @__PURE__ */ jsx28(Icono, { n: "kbd", size: 14 }),
     t(lang, "guia.bar.titulo", { lvl }),
-    /* @__PURE__ */ jsxs27("span", { style: P.muted, children: [
+    /* @__PURE__ */ jsxs28("span", { style: P.muted, children: [
       specN,
       " · ",
       build.mdg ? t(lang, "guia.bar.dungeon") : t(lang, "guia.bar.solo")
     ] })
-  ] }), extra: /* @__PURE__ */ jsxs27(Fragment21, { children: [
-    /* @__PURE__ */ jsx27(
-      SegmentedControl5,
+  ] }), extra: /* @__PURE__ */ jsxs28(Fragment22, { children: [
+    /* @__PURE__ */ jsx28(
+      SegmentedControl6,
       {
         value: build.mdg ? "1" : "0",
         onChange: (val) => v.guardar((b) => ({ ...b, mdg: val === "1" })),
         options: [{ id: "0", label: t(lang, "guia.bar.solo") }, { id: "1", label: t(lang, "guia.bar.dungeon") }]
       }
     ),
-    /* @__PURE__ */ jsx27(Origen, { f: "curado", lang })
+    /* @__PURE__ */ jsx28(Origen, { f: "curado", lang })
   ] }), children: [
-    N.intro ? /* @__PURE__ */ jsx27("div", { style: P.tip, children: /* @__PURE__ */ jsx27(TextoRico, { html: N.intro }) }) : null,
-    /* @__PURE__ */ jsxs27("div", { style: P.kbwrap, children: [
-      /* @__PURE__ */ jsx27("div", { style: P.kb, children: (B.rows || []).map((r, i) => /* @__PURE__ */ jsxs27("div", { style: P.kbrow, children: [
-        (B.offset || [])[i] ? /* @__PURE__ */ jsx27("span", { style: { ...P.kcoff, width: `calc(${unit} * ${(B.offset || [])[i]} - 6px)` } }) : null,
+    N.intro ? /* @__PURE__ */ jsx28("div", { style: P.tip, children: /* @__PURE__ */ jsx28(TextoRico, { html: N.intro }) }) : null,
+    /* @__PURE__ */ jsxs28("div", { style: P.kbwrap, children: [
+      /* @__PURE__ */ jsx28("div", { style: P.kb, children: (B.rows || []).map((r, i) => /* @__PURE__ */ jsxs28("div", { style: P.kbrow, children: [
+        (B.offset || [])[i] ? /* @__PURE__ */ jsx28("span", { style: { ...P.kcoff, width: `calc(${unit} * ${(B.offset || [])[i]} - 6px)` } }) : null,
         r.map((k) => {
           const b = byK[k];
-          return b ? /* @__PURE__ */ jsx27(Tecla, { b, sctx, onJump, lang }, k) : null;
+          return b ? /* @__PURE__ */ jsx28(Tecla, { b, sctx, onJump, lang }, k) : null;
         })
       ] }, i)) }),
-      /* @__PURE__ */ jsxs27("div", { style: P.mouse, children: [
-        /* @__PURE__ */ jsx27("div", { style: P.mt, children: lang === "en" ? "Mouse" : "Mouse" }),
-        (B.mouse || []).map((b, i) => /* @__PURE__ */ jsx27(Raton, { b, sctx, onJump, lang }, i))
+      /* @__PURE__ */ jsxs28("div", { style: P.mouse, children: [
+        /* @__PURE__ */ jsx28("div", { style: P.mt, children: lang === "en" ? "Mouse" : "Mouse" }),
+        (B.mouse || []).map((b, i) => /* @__PURE__ */ jsx28(Raton, { b, sctx, onJump, lang }, i))
       ] })
     ] }),
-    /* @__PURE__ */ jsxs27("div", { style: P.legend, children: [
-      /* @__PURE__ */ jsxs27("span", { children: [
-        /* @__PURE__ */ jsx27("i", { style: { ...P.legendI, background: C.fondo3, borderColor: C.verde } }),
+    /* @__PURE__ */ jsxs28("div", { style: P.legend, children: [
+      /* @__PURE__ */ jsxs28("span", { children: [
+        /* @__PURE__ */ jsx28("i", { style: { ...P.legendI, background: C.fondo3, borderColor: C.verde } }),
         t(lang, "guia.bar.leyenda1")
       ] }),
-      /* @__PURE__ */ jsxs27("span", { children: [
-        /* @__PURE__ */ jsx27("i", { style: { ...P.legendI, borderColor: C.amarillo } }),
+      /* @__PURE__ */ jsxs28("span", { children: [
+        /* @__PURE__ */ jsx28("i", { style: { ...P.legendI, borderColor: C.amarillo } }),
         t(lang, "guia.bar.leyenda2")
       ] }),
-      /* @__PURE__ */ jsxs27("span", { children: [
-        /* @__PURE__ */ jsx27("i", { style: { ...P.legendI, border: `1px dashed ${C.amarillo}`, borderColor: "transparent" } }),
+      /* @__PURE__ */ jsxs28("span", { children: [
+        /* @__PURE__ */ jsx28("i", { style: { ...P.legendI, border: `1px dashed ${C.amarillo}`, borderColor: "transparent" } }),
         t(lang, "guia.bar.leyenda3")
       ] }),
-      /* @__PURE__ */ jsxs27("span", { children: [
-        /* @__PURE__ */ jsx27("i", { style: { ...P.legendI, borderColor: C.borde2, opacity: 0.4 } }),
+      /* @__PURE__ */ jsxs28("span", { children: [
+        /* @__PURE__ */ jsx28("i", { style: { ...P.legendI, borderColor: C.borde2, opacity: 0.4 } }),
         t(lang, "guia.bar.leyenda4")
       ] })
     ] }),
-    (B.click || []).length ? /* @__PURE__ */ jsxs27("div", { style: P.chipln, children: [
-      /* @__PURE__ */ jsx27("b", { style: { color: C.texto }, children: t(lang, "guia.bar.sinTecla") }),
+    (B.click || []).length ? /* @__PURE__ */ jsxs28("div", { style: P.chipln, children: [
+      /* @__PURE__ */ jsx28("b", { style: { color: C.texto }, children: t(lang, "guia.bar.sinTecla") }),
       " ",
-      (B.click || []).map((n) => /* @__PURE__ */ jsx27(MacroChip, { n, v, lang, onJump }, n))
+      (B.click || []).map((n) => /* @__PURE__ */ jsx28(MacroChip, { n, v, lang, onJump }, n))
     ] }) : null,
-    (B.alt1 || []).length ? /* @__PURE__ */ jsxs27("div", { style: P.chipln, children: [
-      /* @__PURE__ */ jsx27("b", { style: { color: C.texto }, children: t(lang, "guia.bar.alt1") }),
+    (B.alt1 || []).length ? /* @__PURE__ */ jsxs28("div", { style: P.chipln, children: [
+      /* @__PURE__ */ jsx28("b", { style: { color: C.texto }, children: t(lang, "guia.bar.alt1") }),
       " ",
-      (B.alt1 || []).map((n) => /* @__PURE__ */ jsx27(MacroChip, { n, v, lang, onJump }, n)),
-      N.altNote ? /* @__PURE__ */ jsxs27("span", { children: [
+      (B.alt1 || []).map((n) => /* @__PURE__ */ jsx28(MacroChip, { n, v, lang, onJump }, n)),
+      N.altNote ? /* @__PURE__ */ jsxs28("span", { children: [
         "— ",
-        /* @__PURE__ */ jsx27(TextoRico, { html: N.altNote })
+        /* @__PURE__ */ jsx28(TextoRico, { html: N.altNote })
       ] }) : null
     ] }) : null,
-    N.before ? /* @__PURE__ */ jsxs27("div", { style: { ...P.tip, marginTop: 10 }, children: [
-      /* @__PURE__ */ jsx27("b", { children: t(lang, "guia.bar.antes") }),
+    N.before ? /* @__PURE__ */ jsxs28("div", { style: { ...P.tip, marginTop: 10 }, children: [
+      /* @__PURE__ */ jsx28("b", { children: t(lang, "guia.bar.antes") }),
       " ",
-      /* @__PURE__ */ jsx27(TextoRico, { html: N.before }),
-      build.mdg && N.dungeon ? /* @__PURE__ */ jsx27(TextoRico, { html: N.dungeon }) : null
+      /* @__PURE__ */ jsx28(TextoRico, { html: N.before }),
+      build.mdg && N.dungeon ? /* @__PURE__ */ jsx28(TextoRico, { html: N.dungeon }) : null
     ] }) : null
   ] });
 }
@@ -88259,7 +88887,7 @@ function MacroChip({ n, v, lang, onJump }) {
   if (!m) return null;
   const i = v.G.macros.indexOf(m);
   const ok = usableFor(m, v.lvl, v.build.spec);
-  return /* @__PURE__ */ jsxs27(
+  return /* @__PURE__ */ jsxs28(
     "button",
     {
       type: "button",
@@ -88279,7 +88907,7 @@ function MacroCard({ m, i, v, lang, onJump, flash, registerRef }) {
   const ok = usableFor(m, v.lvl, build.spec);
   const talOk = !m.tal || m.tal === build.spec;
   const key = MACRO_KEY[m.n];
-  const [cop, setCop] = useState18("");
+  const [cop, setCop] = useState19("");
   const specN = (G.specs || {})[build.spec] || build.spec;
   const copiar = async () => {
     try {
@@ -88291,10 +88919,10 @@ function MacroCard({ m, i, v, lang, onJump, flash, registerRef }) {
       setTimeout(() => setCop(""), 1400);
     }
   };
-  const badgeEstado = ok ? /* @__PURE__ */ jsx27(Placa, { tono: "now", children: t(lang, "guia.mac.usableYa") }) : m.lvl > v.lvl ? /* @__PURE__ */ jsx27(Placa, { tono: "soon", children: m.lvl - v.lvl <=
-  1 ? t(lang, "guia.rec.enNivel", { n: m.lvl - v.lvl }) : t(lang, "guia.rec.enNiveles", { n: m.lvl - v.lvl }) }) : /* @__PURE__ */ jsx27(Placa, { tono: "soon", children: t(lang, "guia.mac.otraSpecBadg\
+  const badgeEstado = ok ? /* @__PURE__ */ jsx28(Placa, { tono: "now", children: t(lang, "guia.mac.usableYa") }) : m.lvl > v.lvl ? /* @__PURE__ */ jsx28(Placa, { tono: "soon", children: m.lvl - v.lvl <=
+  1 ? t(lang, "guia.rec.enNivel", { n: m.lvl - v.lvl }) : t(lang, "guia.rec.enNiveles", { n: m.lvl - v.lvl }) }) : /* @__PURE__ */ jsx28(Placa, { tono: "soon", children: t(lang, "guia.mac.otraSpecBadg\
 e") });
-  return /* @__PURE__ */ jsxs27(
+  return /* @__PURE__ */ jsxs28(
     "div",
     {
       ref: registerRef,
@@ -88302,28 +88930,28 @@ e") });
       className: "mac",
       style: { ...S.tarjeta, ...flash === i ? { boxShadow: `0 0 0 2px ${C.amarillo}` } : {} },
       children: [
-        /* @__PURE__ */ jsxs27("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
-          /* @__PURE__ */ jsx27("b", { style: { fontSize: 13 }, children: m.n }),
-          /* @__PURE__ */ jsx27(Placa, { tono: "cat", estilo: { marginLeft: "auto" }, children: m.cat }),
-          /* @__PURE__ */ jsx27(Placa, { tono: "plain", children: t(lang, "guia.mac.lvlN", { n: m.lvl }) }),
+        /* @__PURE__ */ jsxs28("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+          /* @__PURE__ */ jsx28("b", { style: { fontSize: 13 }, children: m.n }),
+          /* @__PURE__ */ jsx28(Placa, { tono: "cat", estilo: { marginLeft: "auto" }, children: m.cat }),
+          /* @__PURE__ */ jsx28(Placa, { tono: "plain", children: t(lang, "guia.mac.lvlN", { n: m.lvl }) }),
           badgeEstado,
-          m.tal ? /* @__PURE__ */ jsxs27(Placa, { tono: talOk ? "tal" : "talOff", title: talOk ? t(lang, "guia.mac.talento", { spec: m.tal.toUpperCase() }) : specN + t(lang, "guia.mac.otraSpecTag"), children: [
+          m.tal ? /* @__PURE__ */ jsxs28(Placa, { tono: talOk ? "tal" : "talOff", title: talOk ? t(lang, "guia.mac.talento", { spec: m.tal.toUpperCase() }) : specN + t(lang, "guia.mac.otraSpecTag"), children: [
             t(lang, "guia.mac.talento", { spec: m.tal.toUpperCase() }),
             talOk ? "" : t(lang, "guia.mac.otraSpecTag")
           ] }) : null,
-          key ? /* @__PURE__ */ jsx27(Placa, { tono: "key", title: t(lang, "guia.mac.tecla", { k: key }), children: t(lang, "guia.mac.tecla", { k: key }) }) : null,
-          /* @__PURE__ */ jsxs27("span", { title: t(lang, "guia.mac.caracteres"), style: { ...P.mlen, ...len > 255 ? P.mlenOver : {} }, children: [
+          key ? /* @__PURE__ */ jsx28(Placa, { tono: "key", title: t(lang, "guia.mac.tecla", { k: key }), children: t(lang, "guia.mac.tecla", { k: key }) }) : null,
+          /* @__PURE__ */ jsxs28("span", { title: t(lang, "guia.mac.caracteres"), style: { ...P.mlen, ...len > 255 ? P.mlenOver : {} }, children: [
             len,
             "/255"
           ] }),
-          /* @__PURE__ */ jsx27(Button11, { size: "xs", variant: "outline", onClick: copiar, title: t(lang, "guia.mac.caracteres"), children: /* @__PURE__ */ jsxs27("span", { style: { display: "inline\
+          /* @__PURE__ */ jsx28(Button12, { size: "xs", variant: "outline", onClick: copiar, title: t(lang, "guia.mac.caracteres"), children: /* @__PURE__ */ jsxs28("span", { style: { display: "inline\
 -flex", gap: 4, alignItems: "center" }, children: [
-            /* @__PURE__ */ jsx27(Icono, { n: "copy", size: 12 }),
+            /* @__PURE__ */ jsx28(Icono, { n: "copy", size: 12 }),
             cop === "copiado" ? t(lang, "guia.mac.copiado") : cop === "ctrlc" ? t(lang, "guia.mac.ctrlc") : t(lang, "guia.mac.copiar")
           ] }) })
         ] }),
-        m.desc ? /* @__PURE__ */ jsx27("div", { style: { ...P.muted, marginTop: 2 }, children: /* @__PURE__ */ jsx27(TextoRico, { html: m.desc }) }) : null,
-        /* @__PURE__ */ jsx27("pre", { style: P.mcode, children: m.code })
+        m.desc ? /* @__PURE__ */ jsx28("div", { style: { ...P.muted, marginTop: 2 }, children: /* @__PURE__ */ jsx28(TextoRico, { html: m.desc }) }) : null,
+        /* @__PURE__ */ jsx28("pre", { style: P.mcode, children: m.code })
       ]
     }
   );
@@ -88332,10 +88960,10 @@ function VistaMacros({ v, lang }) {
   const { G, build, guardar, ctx } = v;
   const mcr = G.macros || [];
   const cats = macroCats(mcr);
-  const [mq, setMq] = useState18("");
+  const [mq, setMq] = useState19("");
   const cardRefs = useRef4(/* @__PURE__ */ new Map());
-  const [pendingJump, setPendingJump] = useState18(null);
-  const [flash, setFlash] = useState18(-1);
+  const [pendingJump, setPendingJump] = useState19(null);
+  const [flash, setFlash] = useState19(-1);
   const flashT = useRef4(null);
   const mf = curMf(build.mf, cats);
   const q = mq.trim().toLowerCase();
@@ -88366,7 +88994,7 @@ function VistaMacros({ v, lang }) {
     }
     saltar(el, i);
   };
-  useEffect11(() => {
+  useEffect12(() => {
     if (pendingJump == null) return;
     const i = pendingJump;
     setPendingJump(null);
@@ -88375,35 +89003,35 @@ function VistaMacros({ v, lang }) {
   }, [pendingJump, mq, build.mf]);
   const listaVacia = !pool.length;
   const nadaTexto = t(lang, "guia.mac.nada") + (q ? ` con "${mq.trim()}"` : "") + (mf !== "all" ? ` en ${mf}` : "") + ".";
-  return /* @__PURE__ */ jsxs27(Fragment21, { children: [
-    /* @__PURE__ */ jsxs27(Tarjeta, { titulo: /* @__PURE__ */ jsxs27("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx27(Icono, { n: "scroll", size: 14 }),
+  return /* @__PURE__ */ jsxs28(Fragment22, { children: [
+    /* @__PURE__ */ jsxs28(Tarjeta, { titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx28(Icono, { n: "scroll", size: 14 }),
       t(lang, "guia.mac.titulo"),
-      /* @__PURE__ */ jsx27("span", { style: P.muted, children: t(lang, "guia.mac.usables", { u: usableN, t: mcr.length }) })
-    ] }), extra: /* @__PURE__ */ jsx27(Origen, { f: "curado", lang }), children: [
-      /* @__PURE__ */ jsx27("div", { style: P.tip, children: t(lang, "guia.mac.ayuda") }),
-      /* @__PURE__ */ jsx27(Detalle, { titulo: t(lang, "guia.mac.audit"), children: /* @__PURE__ */ jsx27("div", { style: P.tip, children: /* @__PURE__ */ jsx27(TextoRico, { html: t(lang, "guia.mac.au\
+      /* @__PURE__ */ jsx28("span", { style: P.muted, children: t(lang, "guia.mac.usables", { u: usableN, t: mcr.length }) })
+    ] }), extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }), children: [
+      /* @__PURE__ */ jsx28("div", { style: P.tip, children: t(lang, "guia.mac.ayuda") }),
+      /* @__PURE__ */ jsx28(Detalle, { titulo: t(lang, "guia.mac.audit"), children: /* @__PURE__ */ jsx28("div", { style: P.tip, children: /* @__PURE__ */ jsx28(TextoRico, { html: t(lang, "guia.mac.au\
 ditTexto") }) }) })
     ] }),
-    /* @__PURE__ */ jsx27(VistaBarra, { v, lang, onJump: jumpToMacro }),
-    G.macroRules ? /* @__PURE__ */ jsx27(
+    /* @__PURE__ */ jsx28(VistaBarra, { v, lang, onJump: jumpToMacro }),
+    G.macroRules ? /* @__PURE__ */ jsx28(
       Detalle,
       {
-        titulo: /* @__PURE__ */ jsxs27("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx27(Icono, { n: "alert", size: 14 }),
+        titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+          /* @__PURE__ */ jsx28(Icono, { n: "alert", size: 14 }),
           t(lang, "guia.mac.reglas")
         ] }),
         meta: t(lang, "guia.mac.reglasSub"),
-        extra: /* @__PURE__ */ jsx27(Origen, { f: "curado", lang }),
-        children: /* @__PURE__ */ jsx27(TextoRico, { html: G.macroRules })
+        extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }),
+        children: /* @__PURE__ */ jsx28(TextoRico, { html: G.macroRules })
       }
     ) : null,
-    /* @__PURE__ */ jsxs27(Tarjeta, { extra: /* @__PURE__ */ jsx27(Origen, { f: "curado", lang }), children: [
-      /* @__PURE__ */ jsx27(SearchField3, { placeholder: t(lang, "guia.mac.buscar"), value: mq, onChange: setMq }),
-      /* @__PURE__ */ jsx27("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }, children: [["all", t(lang, "guia.mac.todas")], ...cats.map((c) => [c, c])].map(([f, label]) => {
+    /* @__PURE__ */ jsxs28(Tarjeta, { extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }), children: [
+      /* @__PURE__ */ jsx28(SearchField3, { placeholder: t(lang, "guia.mac.buscar"), value: mq, onChange: setMq }),
+      /* @__PURE__ */ jsx28("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }, children: [["all", t(lang, "guia.mac.todas")], ...cats.map((c) => [c, c])].map(([f, label]) => {
         const n = mcr.filter((m) => (f === "all" || m.cat === f) && usableFor(m, v.lvl, build.spec)).length;
         const activo = mf === f;
-        return /* @__PURE__ */ jsxs27(
+        return /* @__PURE__ */ jsxs28(
           "button",
           {
             type: "button",
@@ -88413,38 +89041,38 @@ ditTexto") }) }) })
             children: [
               label,
               " ",
-              /* @__PURE__ */ jsx27("span", { style: P.mlen, children: n })
+              /* @__PURE__ */ jsx28("span", { style: P.mlen, children: n })
             ]
           },
           f
         );
       }) })
     ] }),
-    listaVacia ? /* @__PURE__ */ jsx27(Tarjeta, { children: /* @__PURE__ */ jsxs27("div", { style: P.muted, children: [
+    listaVacia ? /* @__PURE__ */ jsx28(Tarjeta, { children: /* @__PURE__ */ jsxs28("div", { style: P.muted, children: [
       nadaTexto,
       " ",
-      /* @__PURE__ */ jsx27(Button11, { size: "xs", variant: "ghost", onClick: () => {
+      /* @__PURE__ */ jsx28(Button12, { size: "xs", variant: "ghost", onClick: () => {
         setMq("");
         guardar((b) => ({ ...b, mf: "all" }));
       }, children: t(lang, "guia.mac.limpiar") })
-    ] }) }) : /* @__PURE__ */ jsxs27(Fragment21, { children: [
-      now.length ? /* @__PURE__ */ jsxs27(Fragment21, { children: [
-        /* @__PURE__ */ jsxs27("div", { style: P.bandhead, children: [
-          /* @__PURE__ */ jsx27("span", { children: t(lang, "guia.mac.disponibles") }),
-          /* @__PURE__ */ jsx27("span", { style: P.bandheadZn, children: t(lang, "guia.mac.nMacros", { n: now.length }) })
+    ] }) }) : /* @__PURE__ */ jsxs28(Fragment22, { children: [
+      now.length ? /* @__PURE__ */ jsxs28(Fragment22, { children: [
+        /* @__PURE__ */ jsxs28("div", { style: P.bandhead, children: [
+          /* @__PURE__ */ jsx28("span", { children: t(lang, "guia.mac.disponibles") }),
+          /* @__PURE__ */ jsx28("span", { style: P.bandheadZn, children: t(lang, "guia.mac.nMacros", { n: now.length }) })
         ] }),
-        now.map((m) => /* @__PURE__ */ jsx27(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m)))
+        now.map((m) => /* @__PURE__ */ jsx28(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m)))
       ] }) : null,
-      later.length ? /* @__PURE__ */ jsx27(Detalle, { titulo: t(lang, "guia.mac.proximas"), meta: t(lang, "guia.mac.proximasSub"), resumenExtra: /* @__PURE__ */ jsx27("span", { style: P.dprog, children: later.
-      length }), children: later.map((m) => /* @__PURE__ */ jsx27(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m))) }) : null,
-      other.length ? /* @__PURE__ */ jsx27(Detalle, { titulo: t(lang, "guia.mac.otraSpec"), meta: t(lang, "guia.mac.otraSpecSub"), resumenExtra: /* @__PURE__ */ jsx27("span", { style: P.dprog, children: other.
-      length }), children: other.map((m) => /* @__PURE__ */ jsx27(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m))) }) : null
+      later.length ? /* @__PURE__ */ jsx28(Detalle, { titulo: t(lang, "guia.mac.proximas"), meta: t(lang, "guia.mac.proximasSub"), resumenExtra: /* @__PURE__ */ jsx28("span", { style: P.dprog, children: later.
+      length }), children: later.map((m) => /* @__PURE__ */ jsx28(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m))) }) : null,
+      other.length ? /* @__PURE__ */ jsx28(Detalle, { titulo: t(lang, "guia.mac.otraSpec"), meta: t(lang, "guia.mac.otraSpecSub"), resumenExtra: /* @__PURE__ */ jsx28("span", { style: P.dprog, children: other.
+      length }), children: other.map((m) => /* @__PURE__ */ jsx28(MacroCard, { m, i: mcr.indexOf(m), v, lang, flash, registerRef: registerRef(mcr.indexOf(m)) }, mcr.indexOf(m))) }) : null
     ] })
   ] });
 }
 
 // src/vistas/guia/extras.jsx
-import { Fragment as Fragment22, jsx as jsx28, jsxs as jsxs28 } from "react/jsx-runtime";
+import { Fragment as Fragment23, jsx as jsx29, jsxs as jsxs29 } from "react/jsx-runtime";
 agregarTextos({
   "guia.extras.tipsN": "{n} tips",
   "guia.extras.servidor": 'Sobre el servidor "Forever"',
@@ -88459,66 +89087,66 @@ function VistaExtras({ v, lang }) {
   const X = G.extras || {};
   const ah = G.ahList || [];
   const tips = X.tips || [];
-  return /* @__PURE__ */ jsxs28(Fragment22, { children: [
-    /* @__PURE__ */ jsxs28("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(340px,1fr))", gap: 12, alignItems: "start" }, children: [
-      /* @__PURE__ */ jsxs28(
+  return /* @__PURE__ */ jsxs29(Fragment23, { children: [
+    /* @__PURE__ */ jsxs29("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(340px,1fr))", gap: 12, alignItems: "start" }, children: [
+      /* @__PURE__ */ jsxs29(
         Tarjeta,
         {
-          titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-            /* @__PURE__ */ jsx28(Icono, { n: "coin", size: 14 }),
+          titulo: /* @__PURE__ */ jsxs29("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+            /* @__PURE__ */ jsx29(Icono, { n: "coin", size: 14 }),
             X.ahTitle || t(lang, "tab.mercado")
           ] }),
-          extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }),
+          extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }),
           children: [
-            ah.map((a, i) => /* @__PURE__ */ jsxs28("div", { style: { ...P.loot, ...i === ah.length - 1 ? P.lootSinBorde : {} }, children: [
-              /* @__PURE__ */ jsxs28("span", { children: [
-                /* @__PURE__ */ jsx28(NombreCalidad, { q: "rare", children: /* @__PURE__ */ jsx28("b", { children: a[0] }) }),
+            ah.map((a, i) => /* @__PURE__ */ jsxs29("div", { style: { ...P.loot, ...i === ah.length - 1 ? P.lootSinBorde : {} }, children: [
+              /* @__PURE__ */ jsxs29("span", { children: [
+                /* @__PURE__ */ jsx29(NombreCalidad, { q: "rare", children: /* @__PURE__ */ jsx29("b", { children: a[0] }) }),
                 " ",
-                /* @__PURE__ */ jsx28("span", { style: P.muted, children: /* @__PURE__ */ jsx28(TextoRico, { html: a[1] }) })
+                /* @__PURE__ */ jsx29("span", { style: P.muted, children: /* @__PURE__ */ jsx29(TextoRico, { html: a[1] }) })
               ] }),
-              a[2] ? /* @__PURE__ */ jsx28("span", { style: { ...P.muted, textAlign: "right", maxWidth: "45%", flexShrink: 0 }, children: /* @__PURE__ */ jsx28(TextoRico, { html: a[2] }) }) : null
+              a[2] ? /* @__PURE__ */ jsx29("span", { style: { ...P.muted, textAlign: "right", maxWidth: "45%", flexShrink: 0 }, children: /* @__PURE__ */ jsx29(TextoRico, { html: a[2] }) }) : null
             ] }, i)),
-            !ah.length ? /* @__PURE__ */ jsx28("div", { style: P.muted, children: "—" }) : null
+            !ah.length ? /* @__PURE__ */ jsx29("div", { style: P.muted, children: "—" }) : null
           ]
         }
       ),
-      /* @__PURE__ */ jsx28(
+      /* @__PURE__ */ jsx29(
         Detalle,
         {
-          titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-            /* @__PURE__ */ jsx28(Icono, { n: "scroll", size: 14 }),
+          titulo: /* @__PURE__ */ jsxs29("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+            /* @__PURE__ */ jsx29(Icono, { n: "scroll", size: 14 }),
             X.tipsTitle || ""
           ] }),
           meta: t(lang, "guia.extras.tipsN", { n: tips.length }),
-          extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }),
-          children: tips.map((tip, i) => /* @__PURE__ */ jsxs28("div", { style: { ...P.mst, ...i === tips.length - 1 ? P.mstUlt : {} }, children: [
-            /* @__PURE__ */ jsx28("span", { style: P.tdot }),
-            /* @__PURE__ */ jsxs28("span", { style: P.mstTxt, children: [
-              /* @__PURE__ */ jsx28("b", { children: /* @__PURE__ */ jsx28(TextoRico, { html: tip[0] }) }),
+          extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }),
+          children: tips.map((tip, i) => /* @__PURE__ */ jsxs29("div", { style: { ...P.mst, ...i === tips.length - 1 ? P.mstUlt : {} }, children: [
+            /* @__PURE__ */ jsx29("span", { style: P.tdot }),
+            /* @__PURE__ */ jsxs29("span", { style: P.mstTxt, children: [
+              /* @__PURE__ */ jsx29("b", { children: /* @__PURE__ */ jsx29(TextoRico, { html: tip[0] }) }),
               " ",
-              /* @__PURE__ */ jsx28(TextoRico, { html: tip[1] })
+              /* @__PURE__ */ jsx29(TextoRico, { html: tip[1] })
             ] })
           ] }, i))
         }
       )
     ] }),
-    /* @__PURE__ */ jsx28(
+    /* @__PURE__ */ jsx29(
       Detalle,
       {
-        titulo: /* @__PURE__ */ jsxs28("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ jsx28(Icono, { n: "alert", size: 14 }),
+        titulo: /* @__PURE__ */ jsxs29("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+          /* @__PURE__ */ jsx29(Icono, { n: "alert", size: 14 }),
           t(lang, "guia.extras.servidor")
         ] }),
         meta: t(lang, "guia.extras.contexto"),
-        extra: /* @__PURE__ */ jsx28(Origen, { f: "curado", lang }),
-        children: /* @__PURE__ */ jsx28("div", { style: P.muted, children: /* @__PURE__ */ jsx28(TextoRico, { html: X.warn || "" }) })
+        extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }),
+        children: /* @__PURE__ */ jsx29("div", { style: P.muted, children: /* @__PURE__ */ jsx29(TextoRico, { html: X.warn || "" }) })
       }
     )
   ] });
 }
 
 // src/vistas/guia.jsx
-import { Fragment as Fragment23, jsx as jsx29, jsxs as jsxs29 } from "react/jsx-runtime";
+import { Fragment as Fragment24, jsx as jsx30, jsxs as jsxs30 } from "react/jsx-runtime";
 agregarTextos({
   "guia.sinGuiaClase": "Todavía no hay guía curada para esta clase en WoW: Forever.",
   "guia.sinGuiaFac": "La guía curada de {clase} solo cubre la Horda por ahora; tu facción queda para una actualización futura.",
@@ -88600,16 +89228,16 @@ var SUBTABS = ["rec", "weapons", "macros", "extras"];
 var VISTAS = { rec: VistaRec, weapons: VistaArmas, macros: VistaMacros, extras: VistaExtras };
 var FAC_A_FACCION = { horde: "horda", alliance: "alianza" };
 function VistaGuia({ ctx, almacen, estado, recargar, perfil, guardarPerfil, lang }) {
-  const curada = useMemo20(() => guiaCurada(perfil), [perfil]);
+  const curada = useMemo21(() => guiaCurada(perfil), [perfil]);
   if (!curada) {
-    return /* @__PURE__ */ jsx29(Tarjeta, { titulo: t(lang, "tab.guia"), extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx29(Hueco, { lang, children: t(lang, "\
+    return /* @__PURE__ */ jsx30(Tarjeta, { titulo: t(lang, "tab.guia"), extra: /* @__PURE__ */ jsx30(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx30(Hueco, { lang, children: t(lang, "\
 guia.sinGuiaClase") }) });
   }
   if (!curada.datos) {
-    return /* @__PURE__ */ jsx29(Tarjeta, { titulo: nombreClaseGuia(curada.guia, lang) + " · " + t(lang, "tab.guia"), extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx29(
+    return /* @__PURE__ */ jsx30(Tarjeta, { titulo: nombreClaseGuia(curada.guia, lang) + " · " + t(lang, "tab.guia"), extra: /* @__PURE__ */ jsx30(Origen, { f: "curado", lang }), children: /* @__PURE__ */ jsx30(
     Hueco, { lang, children: t(lang, "guia.sinGuiaFac", { clase: nombreClaseGuia(curada.guia, lang) }) }) });
   }
-  return /* @__PURE__ */ jsx29(
+  return /* @__PURE__ */ jsx30(
     GuiaPrincipal,
     {
       ctx,
@@ -88625,23 +89253,23 @@ guia.sinGuiaClase") }) });
 }
 function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, lang, curada }) {
   const { guia: G, fac: facKey, datos: GF } = curada;
-  const ctxGuia = useMemo20(() => ({ G, GF, facKey, perfil }), [G, GF, facKey, perfil]);
-  const [build, setBuild] = useState19(() => leerBuild2(estado.build, ctxGuia));
+  const ctxGuia = useMemo21(() => ({ G, GF, facKey, perfil }), [G, GF, facKey, perfil]);
+  const [build, setBuild] = useState20(() => leerBuild2(estado.build, ctxGuia));
   const ref = useRef5(build);
-  useEffect12(() => {
+  useEffect13(() => {
     const b = leerBuild2(estado.build, ctxGuia);
     ref.current = b;
     setBuild(b);
   }, [estado.build, ctxGuia]);
-  const [errorG, setErrorG] = useState19("");
-  const [sub, setSub] = useState19(() => SUBTABS.includes(build.tab) ? build.tab : "rec");
-  const [simcOpen, setSimcOpen] = useState19(false);
-  const [simcTxt, setSimcTxt] = useState19("");
-  const [simcErr, setSimcErr] = useState19("");
-  const [simcNota, setSimcNota] = useState19("");
-  const [dpsTxt, setDpsTxt] = useState19(String(build.customDps || ""));
+  const [errorG, setErrorG] = useState20("");
+  const [sub, setSub] = useState20(() => SUBTABS.includes(build.tab) ? build.tab : "rec");
+  const [simcOpen, setSimcOpen] = useState20(false);
+  const [simcTxt, setSimcTxt] = useState20("");
+  const [simcErr, setSimcErr] = useState20("");
+  const [simcNota, setSimcNota] = useState20("");
+  const [dpsTxt, setDpsTxt] = useState20(String(build.customDps || ""));
   const avatarRef = useRef5(null);
-  useEffect12(() => {
+  useEffect13(() => {
     setDpsTxt(String(build.customDps || ""));
   }, [build.customDps]);
   const guardar = useCallback2((mutar) => {
@@ -88763,38 +89391,38 @@ function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, 
     onAvatarDel: () => guardar((b) => ({ ...b, avatar: null }))
   };
   const Vista = VISTAS[sub] || VistaRec;
-  return /* @__PURE__ */ jsxs29(Fragment23, { children: [
-    /* @__PURE__ */ jsx29("input", { ref: avatarRef, type: "file", accept: "image/*", style: { display: "none" }, onChange: onAvatarFile }),
-    /* @__PURE__ */ jsxs29(Tarjeta, { titulo: t(lang, "guia.build.titulo"), extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }), children: [
-      /* @__PURE__ */ jsxs29("div", { style: { display: "flex", flexWrap: "wrap", gap: "12px 22px", alignItems: "flex-end" }, children: [
-        /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.spec") }),
-          /* @__PURE__ */ jsx29(
-            SegmentedControl6,
+  return /* @__PURE__ */ jsxs30(Fragment24, { children: [
+    /* @__PURE__ */ jsx30("input", { ref: avatarRef, type: "file", accept: "image/*", style: { display: "none" }, onChange: onAvatarFile }),
+    /* @__PURE__ */ jsxs30(Tarjeta, { titulo: t(lang, "guia.build.titulo"), extra: /* @__PURE__ */ jsx30(Origen, { f: "curado", lang }), children: [
+      /* @__PURE__ */ jsxs30("div", { style: { display: "flex", flexWrap: "wrap", gap: "12px 22px", alignItems: "flex-end" }, children: [
+        /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.spec") }),
+          /* @__PURE__ */ jsx30(
+            SegmentedControl7,
             {
               value: build.spec,
               onChange: (id) => guardar((b) => ({ ...b, spec: id })),
               options: Object.entries(G.specs || {}).map(([id, label]) => ({ id, label }))
             }
           ),
-          G.specNote ? /* @__PURE__ */ jsx29("span", { style: S.sub, children: G.specNote }) : null
+          G.specNote ? /* @__PURE__ */ jsx30("span", { style: S.sub, children: G.specNote }) : null
         ] }),
-        /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.pref") }),
-          /* @__PURE__ */ jsx29(
-            SegmentedControl6,
+        /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.pref") }),
+          /* @__PURE__ */ jsx30(
+            SegmentedControl7,
             {
               value: build.pref,
               onChange: (id) => guardar((b) => ({ ...b, pref: id })),
               options: (G.prefs || []).map(([id, label]) => ({ id, label }))
             }
           ),
-          G.prefNote ? /* @__PURE__ */ jsx29("span", { style: S.sub, children: G.prefNote }) : null
+          G.prefNote ? /* @__PURE__ */ jsx30("span", { style: S.sub, children: G.prefNote }) : null
         ] }),
-        /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.continente") }),
-          /* @__PURE__ */ jsx29(
-            SegmentedControl6,
+        /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.continente") }),
+          /* @__PURE__ */ jsx30(
+            SegmentedControl7,
             {
               value: build.realm,
               onChange: (id) => guardar((b) => ({ ...b, realm: id })),
@@ -88802,20 +89430,20 @@ function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, 
             }
           )
         ] }),
-        G.useEng ? /* @__PURE__ */ jsxs29("label", { style: { display: "flex", gap: 6, alignItems: "center", paddingBottom: 5, cursor: "pointer" }, children: [
-          /* @__PURE__ */ jsx29(Checkbox11, { checked: !!build.eng, onCheckedChange: (val) => guardar((b) => ({ ...b, eng: !!val })) }),
-          /* @__PURE__ */ jsx29("span", { style: { fontSize: 12 }, children: t(lang, "guia.build.ing") })
+        G.useEng ? /* @__PURE__ */ jsxs30("label", { style: { display: "flex", gap: 6, alignItems: "center", paddingBottom: 5, cursor: "pointer" }, children: [
+          /* @__PURE__ */ jsx30(Checkbox11, { checked: !!build.eng, onCheckedChange: (val) => guardar((b) => ({ ...b, eng: !!val })) }),
+          /* @__PURE__ */ jsx30("span", { style: { fontSize: 12 }, children: t(lang, "guia.build.ing") })
         ] }) : null,
-        /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.arma") }),
-          /* @__PURE__ */ jsxs29(Select5, { value: build.cur, onValueChange: (val) => guardar((b) => ({ ...b, cur: val, weaponDps: null })), children: [
-            /* @__PURE__ */ jsx29(SelectTrigger5, { "aria-label": t(lang, "guia.build.arma"), children: /* @__PURE__ */ jsx29(SelectValue5, {}) }),
-            /* @__PURE__ */ jsx29(SelectContent5, { children: armaOps.map((o) => /* @__PURE__ */ jsx29(SelectItem5, { value: o.value, children: o.label }, o.value || "none")) })
+        /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.arma") }),
+          /* @__PURE__ */ jsxs30(Select5, { value: build.cur, onValueChange: (val) => guardar((b) => ({ ...b, cur: val, weaponDps: null })), children: [
+            /* @__PURE__ */ jsx30(SelectTrigger5, { "aria-label": t(lang, "guia.build.arma"), children: /* @__PURE__ */ jsx30(SelectValue5, {}) }),
+            /* @__PURE__ */ jsx30(SelectContent5, { children: armaOps.map((o) => /* @__PURE__ */ jsx30(SelectItem5, { value: o.value, children: o.label }, o.value || "none")) })
           ] })
         ] }),
-        build.cur === "other" ? /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.dpsArma") }),
-          /* @__PURE__ */ jsx29(
+        build.cur === "other" ? /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.dpsArma") }),
+          /* @__PURE__ */ jsx30(
             Input5,
             {
               value: dpsTxt,
@@ -88832,9 +89460,9 @@ function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, 
             }
           )
         ] }) : null,
-        /* @__PURE__ */ jsxs29("div", { style: S.campo, children: [
-          /* @__PURE__ */ jsx29("span", { style: S.etiqueta, children: t(lang, "guia.build.nombre") }),
-          /* @__PURE__ */ jsx29(
+        /* @__PURE__ */ jsxs30("div", { style: S.campo, children: [
+          /* @__PURE__ */ jsx30("span", { style: S.etiqueta, children: t(lang, "guia.build.nombre") }),
+          /* @__PURE__ */ jsx30(
             Input5,
             {
               value: build.name,
@@ -88846,19 +89474,19 @@ function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, 
           )
         ] })
       ] }),
-      errorG ? /* @__PURE__ */ jsx29("div", { role: "alert", style: S.aviso, children: errorG }) : null
+      errorG ? /* @__PURE__ */ jsx30("div", { role: "alert", style: S.aviso, children: errorG }) : null
     ] }),
-    /* @__PURE__ */ jsxs29(Tarjeta, { titulo: t(lang, "guia.datos.titulo"), extra: /* @__PURE__ */ jsx29(Origen, { f: "curado", lang }), children: [
-      build.simc ? /* @__PURE__ */ jsx29(SimcCard, { simc: build.simc, G, lang }) : null,
-      /* @__PURE__ */ jsxs29("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
-        /* @__PURE__ */ jsx29(Button12, { variant: build.simc ? "outline" : "default", size: "xs", onClick: () => setSimcOpen((o) => !o), children: build.simc ? t(lang, "guia.simc.importarOtro") : t(lang,
+    /* @__PURE__ */ jsxs30(Tarjeta, { titulo: t(lang, "guia.datos.titulo"), extra: /* @__PURE__ */ jsx30(Origen, { f: "curado", lang }), children: [
+      build.simc ? /* @__PURE__ */ jsx30(SimcCard, { simc: build.simc, G, lang }) : null,
+      /* @__PURE__ */ jsxs30("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }, children: [
+        /* @__PURE__ */ jsx30(Button13, { variant: build.simc ? "outline" : "default", size: "xs", onClick: () => setSimcOpen((o) => !o), children: build.simc ? t(lang, "guia.simc.importarOtro") : t(lang,
         "guia.simc.boton") }),
-        build.simc ? /* @__PURE__ */ jsx29(Button12, { variant: "ghost", size: "xs", onClick: () => guardar((b) => ({ ...b, simc: null })), children: t(lang, "guia.simc.quitar") }) : /* @__PURE__ */ jsx29(
+        build.simc ? /* @__PURE__ */ jsx30(Button13, { variant: "ghost", size: "xs", onClick: () => guardar((b) => ({ ...b, simc: null })), children: t(lang, "guia.simc.quitar") }) : /* @__PURE__ */ jsx30(
         "span", { style: S.sub, children: t(lang, "guia.simc.ayuda") })
       ] }),
-      simcOpen ? /* @__PURE__ */ jsxs29("div", { style: { marginTop: 10 }, children: [
-        /* @__PURE__ */ jsx29("p", { style: { ...S.sub, margin: "0 0 6px" }, children: t(lang, "guia.simc.instrucciones") }),
-        /* @__PURE__ */ jsx29(
+      simcOpen ? /* @__PURE__ */ jsxs30("div", { style: { marginTop: 10 }, children: [
+        /* @__PURE__ */ jsx30("p", { style: { ...S.sub, margin: "0 0 6px" }, children: t(lang, "guia.simc.instrucciones") }),
+        /* @__PURE__ */ jsx30(
           "textarea",
           {
             value: simcTxt,
@@ -88879,32 +89507,32 @@ function GuiaPrincipal({ ctx, almacen, estado, recargar, perfil, guardarPerfil, 
             }
           }
         ),
-        simcErr ? /* @__PURE__ */ jsx29("div", { role: "alert", style: { ...S.aviso, marginTop: 6 }, children: simcErr }) : null,
-        simcNota ? /* @__PURE__ */ jsx29("div", { style: { ...S.sub, marginTop: 6 }, children: simcNota }) : null,
-        /* @__PURE__ */ jsxs29("div", { style: { display: "flex", gap: 8, marginTop: 8 }, children: [
-          /* @__PURE__ */ jsx29(Button12, { size: "xs", onClick: importarSimc, children: t(lang, "guia.simc.importar") }),
-          /* @__PURE__ */ jsx29(Button12, { variant: "ghost", size: "xs", onClick: () => {
+        simcErr ? /* @__PURE__ */ jsx30("div", { role: "alert", style: { ...S.aviso, marginTop: 6 }, children: simcErr }) : null,
+        simcNota ? /* @__PURE__ */ jsx30("div", { style: { ...S.sub, marginTop: 6 }, children: simcNota }) : null,
+        /* @__PURE__ */ jsxs30("div", { style: { display: "flex", gap: 8, marginTop: 8 }, children: [
+          /* @__PURE__ */ jsx30(Button13, { size: "xs", onClick: importarSimc, children: t(lang, "guia.simc.importar") }),
+          /* @__PURE__ */ jsx30(Button13, { variant: "ghost", size: "xs", onClick: () => {
             setSimcOpen(false);
             setSimcErr("");
           }, children: t(lang, "guia.simc.cancelar") })
         ] })
       ] }) : null,
-      !simcOpen && simcNota ? /* @__PURE__ */ jsx29("div", { style: { ...S.sub, marginTop: 6 }, children: simcNota }) : null
+      !simcOpen && simcNota ? /* @__PURE__ */ jsx30("div", { style: { ...S.sub, marginTop: 6 }, children: simcNota }) : null
     ] }),
-    /* @__PURE__ */ jsx29("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: /* @__PURE__ */ jsx29(
-      SegmentedControl6,
+    /* @__PURE__ */ jsx30("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: /* @__PURE__ */ jsx30(
+      SegmentedControl7,
       {
         value: sub,
         onChange: cambiarSub,
         options: SUBTABS.map((s) => ({ id: s, label: t(lang, "guia.sub." + s) }))
       }
     ) }),
-    /* @__PURE__ */ jsx29(Vista, { v, lang })
+    /* @__PURE__ */ jsx30(Vista, { v, lang })
   ] });
 }
 
 // src/vistas/legacy.jsx
-import { Fragment as Fragment24, jsx as jsx30, jsxs as jsxs30 } from "react/jsx-runtime";
+import { Fragment as Fragment25, jsx as jsx31, jsxs as jsxs31 } from "react/jsx-runtime";
 agregarTextos({
   "guia.leg.titulo": "Legacy — puntos de cuenta",
   "guia.leg.sub": "WoW: Forever · 65 pts ganables · 16 por personaje",
@@ -89076,57 +89704,57 @@ function VistaLegacy({ estado, perfil, lang }) {
   const clsName = claseDato ? nombre(claseDato.n, lang) : t(lang, "guia.leg.sinClase");
   const fac = perfil && perfil.faccion === "horda" ? "h" : perfil && perfil.faccion === "alianza" ? "a" : null;
   const sys = L.sys || [], progress = L.progress || [], challenges = L.challenges || [], perks = L.perks || {}, scarce = L.scarce || [], gather = L.gather || {};
-  const origen = /* @__PURE__ */ jsx30(Origen, { f: "curado", lang });
+  const origen = /* @__PURE__ */ jsx31(Origen, { f: "curado", lang });
   const nombreProf = (id, alt) => {
     const p = D.profesiones && D.profesiones.profesiones && D.profesiones.profesiones[id];
     return p ? nombre(p.n, lang) : alt;
   };
-  return /* @__PURE__ */ jsxs30(Fragment24, { children: [
-    /* @__PURE__ */ jsxs30(Tarjeta, { estilo: GOLD, titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "coin", size: 14 }),
+  return /* @__PURE__ */ jsxs31(Fragment25, { children: [
+    /* @__PURE__ */ jsxs31(Tarjeta, { estilo: GOLD, titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "coin", size: 14 }),
       t(lang, "guia.leg.titulo"),
-      /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.sub") })
+      /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.sub") })
     ] }), extra: origen, children: [
-      sys.map((s, i) => /* @__PURE__ */ jsxs30("div", { style: { ...P.mst, ...i === sys.length - 1 ? P.mstUlt : {} }, children: [
-        /* @__PURE__ */ jsx30("span", { style: P.tdot }),
-        /* @__PURE__ */ jsx30("span", { style: P.mstTxt, children: /* @__PURE__ */ jsx30(TextoRico, { html: s }) })
+      sys.map((s, i) => /* @__PURE__ */ jsxs31("div", { style: { ...P.mst, ...i === sys.length - 1 ? P.mstUlt : {} }, children: [
+        /* @__PURE__ */ jsx31("span", { style: P.tdot }),
+        /* @__PURE__ */ jsx31("span", { style: P.mstTxt, children: /* @__PURE__ */ jsx31(TextoRico, { html: s }) })
       ] }, i)),
-      /* @__PURE__ */ jsx30("div", { style: { ...P.tip, marginTop: 8 }, children: lvl < 25 ? /* @__PURE__ */ jsx30(TextoRico, { html: L.now && L.now.locked || "" }) : /* @__PURE__ */ jsxs30(Fragment24,
+      /* @__PURE__ */ jsx31("div", { style: { ...P.tip, marginTop: 8 }, children: lvl < 25 ? /* @__PURE__ */ jsx31(TextoRico, { html: L.now && L.now.locked || "" }) : /* @__PURE__ */ jsxs31(Fragment25,
       { children: [
         t(lang, "guia.leg.desbloqueadoPre", { lvl }),
         " ",
-        /* @__PURE__ */ jsx30("b", { children: "Y" }),
+        /* @__PURE__ */ jsx31("b", { children: "Y" }),
         " ",
         t(lang, "guia.leg.desbloqueadoPost")
       ] }) })
     ] }),
-    /* @__PURE__ */ jsxs30(Tarjeta, { titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "star", size: 14 }),
+    /* @__PURE__ */ jsxs31(Tarjeta, { titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "star", size: 14 }),
       t(lang, "guia.leg.proximos"),
-      /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.aNivel", { lvl, clase: clsName }) })
+      /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.aNivel", { lvl, clase: clsName }) })
     ] }), extra: origen, children: [
-      /* @__PURE__ */ jsx30("div", { style: { ...P.loot, borderBottom: "none", paddingBottom: 2 }, children: /* @__PURE__ */ jsxs30("span", { children: [
-        /* @__PURE__ */ jsx30("b", { children: clsName }),
+      /* @__PURE__ */ jsx31("div", { style: { ...P.loot, borderBottom: "none", paddingBottom: 2 }, children: /* @__PURE__ */ jsxs31("span", { children: [
+        /* @__PURE__ */ jsx31("b", { children: clsName }),
         " ",
-        /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.hitosClase") })
+        /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.hitosClase") })
       ] }) }),
       MILESTONES.map(([m, label]) => {
         const got = lvl >= m;
-        return /* @__PURE__ */ jsxs30("div", { style: P.loot, children: [
-          /* @__PURE__ */ jsxs30("span", { style: got ? P.lootOwn : {}, children: [
-            /* @__PURE__ */ jsxs30("b", { children: [
+        return /* @__PURE__ */ jsxs31("div", { style: P.loot, children: [
+          /* @__PURE__ */ jsxs31("span", { style: got ? P.lootOwn : {}, children: [
+            /* @__PURE__ */ jsxs31("b", { children: [
               label,
               " ",
               clsName
             ] }),
             " ",
-            /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+            /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
               "— ",
               t(lang, "guia.leg.nivel", { m }),
               got ? t(lang, "guia.leg.yaGanado") : t(lang, "guia.leg.teFalta")
             ] })
           ] }),
-          /* @__PURE__ */ jsx30(Placa, { tono: got ? "now" : "soon", children: got ? "OK" : "lvl " + m })
+          /* @__PURE__ */ jsx31(Placa, { tono: got ? "now" : "soon", children: got ? "OK" : "lvl " + m })
         ] }, m);
       }),
       [
@@ -89135,105 +89763,105 @@ function VistaLegacy({ estado, perfil, lang }) {
         [t(lang, "guia.leg.pvp"), t(lang, "guia.leg.pvpD"), "pvp"],
         [t(lang, "guia.leg.raids"), t(lang, "guia.leg.raidsD"), "raid"],
         [t(lang, "guia.leg.aventura"), t(lang, "guia.leg.aventuraD"), "world"]
-      ].map(([n, d, tag], i, arr) => /* @__PURE__ */ jsxs30("div", { style: { ...P.loot, ...i === arr.length - 1 ? P.lootSinBorde : {} }, children: [
-        /* @__PURE__ */ jsxs30("span", { children: [
-          /* @__PURE__ */ jsx30("b", { children: n }),
+      ].map(([n, d, tag], i, arr) => /* @__PURE__ */ jsxs31("div", { style: { ...P.loot, ...i === arr.length - 1 ? P.lootSinBorde : {} }, children: [
+        /* @__PURE__ */ jsxs31("span", { children: [
+          /* @__PURE__ */ jsx31("b", { children: n }),
           " ",
-          /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+          /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
             "— ",
             d
           ] })
         ] }),
-        /* @__PURE__ */ jsx30(Placa, { tono: "soon", children: tag })
+        /* @__PURE__ */ jsx31(Placa, { tono: "soon", children: tag })
       ] }, tag)),
-      /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "8px 0 0" }, children: /* @__PURE__ */ jsx30(TextoRico, { html: lvl < 25 ? t(lang, "guia.leg.notaBaja") : t(lang, "guia.leg.notaAlta", { lvl }) }) })
+      /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "8px 0 0" }, children: /* @__PURE__ */ jsx31(TextoRico, { html: lvl < 25 ? t(lang, "guia.leg.notaBaja") : t(lang, "guia.leg.notaAlta", { lvl }) }) })
     ] }),
-    /* @__PURE__ */ jsxs30(Tarjeta, { titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "pin", size: 14 }),
+    /* @__PURE__ */ jsxs31(Tarjeta, { titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "pin", size: 14 }),
       t(lang, "guia.leg.progress"),
-      /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.progressSub") })
+      /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.progressSub") })
     ] }), extra: origen, children: [
-      progress.map((p, i) => /* @__PURE__ */ jsx30("div", { style: { ...P.loot, ...i === progress.length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs30("span", { children: [
-        /* @__PURE__ */ jsxs30("b", { children: [
+      progress.map((p, i) => /* @__PURE__ */ jsx31("div", { style: { ...P.loot, ...i === progress.length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs31("span", { children: [
+        /* @__PURE__ */ jsxs31("b", { children: [
           p[0],
           " pts"
         ] }),
         " — ",
         p[1],
         " ",
-        /* @__PURE__ */ jsx30("span", { style: P.muted, children: p[2] })
+        /* @__PURE__ */ jsx31("span", { style: P.muted, children: p[2] })
       ] }) }, i)),
-      L.progressNote ? /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.progressNote }) : null
+      L.progressNote ? /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.progressNote }) : null
     ] }),
-    /* @__PURE__ */ jsx30(Tarjeta, { titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "scroll", size: 14 }),
+    /* @__PURE__ */ jsx31(Tarjeta, { titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "scroll", size: 14 }),
       t(lang, "guia.leg.challenges"),
-      /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+      /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
         t(lang, "guia.leg.loQuePaga"),
         " · ",
         L.challengesNote || ""
       ] })
     ] }), extra: origen }),
-    challenges.map((c) => /* @__PURE__ */ jsxs30(
+    challenges.map((c) => /* @__PURE__ */ jsxs31(
       Detalle,
       {
         titulo: c.name,
         meta: `~${c.pts} pts · ${c.desc || ""}`,
         extra: origen,
         children: [
-          (c.rows || []).map((r, i) => /* @__PURE__ */ jsx30("div", { style: { ...P.loot, ...i === (c.rows || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs30("span", { children: [
-            /* @__PURE__ */ jsx30("b", { children: r[0] }),
+          (c.rows || []).map((r, i) => /* @__PURE__ */ jsx31("div", { style: { ...P.loot, ...i === (c.rows || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs31("span", { children: [
+            /* @__PURE__ */ jsx31("b", { children: r[0] }),
             " ",
-            /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+            /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
               "— ",
-              /* @__PURE__ */ jsx30(TextoRico, { html: r[1] })
+              /* @__PURE__ */ jsx31(TextoRico, { html: r[1] })
             ] })
           ] }) }, i)),
-          c.note ? /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "6px 0 0" }, children: /* @__PURE__ */ jsx30(TextoRico, { html: c.note }) }) : null
+          c.note ? /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "6px 0 0" }, children: /* @__PURE__ */ jsx31(TextoRico, { html: c.note }) }) : null
         ]
       },
       c.id || c.name
     )),
     Object.entries(perks).map(([pk, Pk]) => {
       const total = (Pk.perks || []).reduce((a, x) => a + (x.r || 0), 0);
-      return /* @__PURE__ */ jsxs30(
+      return /* @__PURE__ */ jsxs31(
         Detalle,
         {
           abierto: pk === "prof",
           estilo: pk === "prof" ? { borderLeft: `3px solid ${C.verde}` } : {},
-          titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-            /* @__PURE__ */ jsx30(Icono, { n: "star", size: 14 }),
+          titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+            /* @__PURE__ */ jsx31(Icono, { n: "star", size: 14 }),
             Pk.name
           ] }),
           meta: `${Pk.sub || ""} · ${t(lang, "guia.leg.ranks", { n: total })}`,
           extra: origen,
           children: [
-            (Pk.perks || []).map((p, i) => /* @__PURE__ */ jsx30("div", { style: { ...P.loot, ...i === (Pk.perks || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs30("div", { children: [
-              /* @__PURE__ */ jsx30("b", { children: p.n }),
+            (Pk.perks || []).map((p, i) => /* @__PURE__ */ jsx31("div", { style: { ...P.loot, ...i === (Pk.perks || []).length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs31("div", { children: [
+              /* @__PURE__ */ jsx31("b", { children: p.n }),
               " ",
-              /* @__PURE__ */ jsxs30(Placa, { tono: p.tag === "gather" ? "now" : "plain", estilo: { marginLeft: 0 }, children: [
+              /* @__PURE__ */ jsxs31(Placa, { tono: p.tag === "gather" ? "now" : "plain", estilo: { marginLeft: 0 }, children: [
                 tagTxt(lang, p.tag),
                 " · ",
                 p.r,
                 "r"
               ] }),
-              p.pre ? /* @__PURE__ */ jsxs30(Placa, { tono: "soon", children: [
+              p.pre ? /* @__PURE__ */ jsxs31(Placa, { tono: "soon", children: [
                 t(lang, "guia.leg.req"),
                 " ",
                 p.pre
               ] }) : null,
-              /* @__PURE__ */ jsx30("div", { style: { ...P.muted, marginTop: 2 }, children: /* @__PURE__ */ jsx30(TextoRico, { html: p.fx }) })
+              /* @__PURE__ */ jsx31("div", { style: { ...P.muted, marginTop: 2 }, children: /* @__PURE__ */ jsx31(TextoRico, { html: p.fx }) })
             ] }) }, i)),
-            L.perksNote ? /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.perksNote }) : null
+            L.perksNote ? /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.perksNote }) : null
           ]
         },
         pk
       );
     }),
-    /* @__PURE__ */ jsxs30(Tarjeta, { estilo: GOLD, titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "star", size: 14 }),
+    /* @__PURE__ */ jsxs31(Tarjeta, { estilo: GOLD, titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "star", size: 14 }),
       t(lang, "guia.leg.recoleccion"),
-      /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+      /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
         nombreProf("182", "Herbalism"),
         " · ",
         nombreProf("186", "Mining"),
@@ -89241,88 +89869,88 @@ function VistaLegacy({ estado, perfil, lang }) {
         nombreProf("393", "Skinning")
       ] })
     ] }), extra: origen, children: [
-      /* @__PURE__ */ jsxs30("div", { style: { ...P.mst, marginBottom: 4 }, children: [
-        /* @__PURE__ */ jsx30("span", { style: P.tdot }),
-        /* @__PURE__ */ jsx30("span", { style: P.mstTxt, children: /* @__PURE__ */ jsx30(TextoRico, { html: t(lang, "guia.leg.recoleccionTxt") }) })
+      /* @__PURE__ */ jsxs31("div", { style: { ...P.mst, marginBottom: 4 }, children: [
+        /* @__PURE__ */ jsx31("span", { style: P.tdot }),
+        /* @__PURE__ */ jsx31("span", { style: P.mstTxt, children: /* @__PURE__ */ jsx31(TextoRico, { html: t(lang, "guia.leg.recoleccionTxt") }) })
       ] }),
-      /* @__PURE__ */ jsxs30("div", { style: { ...P.loot, borderBottom: "none" }, children: [
-        /* @__PURE__ */ jsxs30("span", { children: [
-          /* @__PURE__ */ jsx30("b", { children: t(lang, "guia.leg.bountiful") }),
+      /* @__PURE__ */ jsxs31("div", { style: { ...P.loot, borderBottom: "none" }, children: [
+        /* @__PURE__ */ jsxs31("span", { children: [
+          /* @__PURE__ */ jsx31("b", { children: t(lang, "guia.leg.bountiful") }),
           " ",
-          /* @__PURE__ */ jsx30(Placa, { tono: "now", children: profs.skin ? t(lang, "guia.leg.tuSkinning") : t(lang, "guia.leg.perkArbol") })
+          /* @__PURE__ */ jsx31(Placa, { tono: "now", children: profs.skin ? t(lang, "guia.leg.tuSkinning") : t(lang, "guia.leg.perkArbol") })
         ] }),
-        /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.bountifulTxt") })
+        /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.bountifulTxt") })
       ] }),
-      /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "8px 0 0" }, children: /* @__PURE__ */ jsx30(TextoRico, { html: t(lang, "guia.leg.tierNota", {
+      /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "8px 0 0" }, children: /* @__PURE__ */ jsx31(TextoRico, { html: t(lang, "guia.leg.tierNota", {
         lvl,
         tier: lvl <= 25 ? "tier 1" : lvl < 46 ? "tier 2" : "tier 3 (aprox)",
         items: t(lang, lvl <= 25 ? "guia.leg.tierItems1" : lvl < 46 ? "guia.leg.tierItems2" : "guia.leg.tierItems3")
       }) }) })
     ] }),
-    /* @__PURE__ */ jsxs30(Tarjeta, { titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-      /* @__PURE__ */ jsx30(Icono, { n: "coin", size: 14 }),
+    /* @__PURE__ */ jsxs31(Tarjeta, { titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+      /* @__PURE__ */ jsx31(Icono, { n: "coin", size: 14 }),
       t(lang, "guia.leg.scarce"),
-      /* @__PURE__ */ jsx30("span", { style: P.muted, children: t(lang, "guia.leg.scarceSub") })
+      /* @__PURE__ */ jsx31("span", { style: P.muted, children: t(lang, "guia.leg.scarceSub") })
     ] }), extra: origen, children: [
-      /* @__PURE__ */ jsx30("div", { style: { ...P.loot, borderBottom: "none", paddingBottom: 2 }, children: /* @__PURE__ */ jsx30("span", { style: { ...P.muted, fontSize: 11 }, children: t(lang, "gui\
+      /* @__PURE__ */ jsx31("div", { style: { ...P.loot, borderBottom: "none", paddingBottom: 2 }, children: /* @__PURE__ */ jsx31("span", { style: { ...P.muted, fontSize: 11 }, children: t(lang, "gui\
 a.leg.scarceCols") }) }),
-      scarce.map((s, i) => /* @__PURE__ */ jsx30("div", { style: { ...P.loot, ...i === scarce.length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs30("div", { children: [
-        /* @__PURE__ */ jsx30("b", { children: s[0] }),
+      scarce.map((s, i) => /* @__PURE__ */ jsx31("div", { style: { ...P.loot, ...i === scarce.length - 1 ? P.lootSinBorde : {} }, children: /* @__PURE__ */ jsxs31("div", { children: [
+        /* @__PURE__ */ jsx31("b", { children: s[0] }),
         " ",
-        /* @__PURE__ */ jsx30(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: s[1] }),
+        /* @__PURE__ */ jsx31(Placa, { tono: "plain", estilo: { marginLeft: 0 }, children: s[1] }),
         " ",
-        /* @__PURE__ */ jsx30(Placa, { tono: "soon", children: t(lang, "guia.leg.ilvl", { n: s[2] }) }),
-        /* @__PURE__ */ jsxs30("div", { style: { ...P.muted, marginTop: 2 }, children: [
+        /* @__PURE__ */ jsx31(Placa, { tono: "soon", children: t(lang, "guia.leg.ilvl", { n: s[2] }) }),
+        /* @__PURE__ */ jsxs31("div", { style: { ...P.muted, marginTop: 2 }, children: [
           "→ ",
           s[3],
           " · ",
           s[4]
         ] }),
-        /* @__PURE__ */ jsx30("div", { style: { ...P.muted, fontSize: 11 }, children: s[5] })
+        /* @__PURE__ */ jsx31("div", { style: { ...P.muted, fontSize: 11 }, children: s[5] })
       ] }) }, i)),
-      L.scarceNote ? /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.scarceNote }) : null
+      L.scarceNote ? /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: "6px 0 0" }, children: L.scarceNote }) : null
     ] }),
     PROF_META.map(([pk, id, ic]) => {
       const has = !!profs[pk];
       const rows = (gather[pk] || []).filter((e) => !e.fac || e.fac === "both" || e.fac === fac);
-      return /* @__PURE__ */ jsxs30(Tarjeta, { titulo: /* @__PURE__ */ jsxs30("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ jsx30(Icono, { n: ic, size: 14 }),
+      return /* @__PURE__ */ jsxs31(Tarjeta, { titulo: /* @__PURE__ */ jsxs31("span", { style: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ jsx31(Icono, { n: ic, size: 14 }),
         nombreProf(id, pk),
         t(lang, "guia.leg.dondeFarmear"),
-        /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
-          has ? /* @__PURE__ */ jsx30("b", { style: { color: C.verde }, children: t(lang, "guia.leg.tenesProf") }) : null,
+        /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
+          has ? /* @__PURE__ */ jsx31("b", { style: { color: C.verde }, children: t(lang, "guia.leg.tenesProf") }) : null,
           t(lang, "guia.leg.porNivel")
         ] })
       ] }), extra: origen, children: [
         rows.map((e, i) => {
           const inR = lvl >= e.lvl[0] && lvl <= e.lvl[1];
-          return /* @__PURE__ */ jsxs30("div", { style: {
+          return /* @__PURE__ */ jsxs31("div", { style: {
             ...P.loot,
             ...i === rows.length - 1 ? P.lootSinBorde : {},
             ...inR ? { borderLeft: `2px solid ${C.verde}`, paddingLeft: 8 } : {}
           }, children: [
-            /* @__PURE__ */ jsxs30("div", { children: [
-              /* @__PURE__ */ jsx30("b", { children: e.what }),
+            /* @__PURE__ */ jsxs31("div", { children: [
+              /* @__PURE__ */ jsx31("b", { children: e.what }),
               " ",
-              /* @__PURE__ */ jsxs30("span", { style: P.muted, children: [
+              /* @__PURE__ */ jsxs31("span", { style: P.muted, children: [
                 "· ",
                 t(lang, "guia.leg.nv", { a: e.lvl[0], b: e.lvl[1] })
               ] }),
-              /* @__PURE__ */ jsx30("div", { style: { ...P.muted, marginTop: 2 }, children: e.zones }),
-              e.note ? /* @__PURE__ */ jsx30("div", { style: { ...P.muted, fontSize: 11, marginTop: 1 }, children: e.note }) : null
+              /* @__PURE__ */ jsx31("div", { style: { ...P.muted, marginTop: 2 }, children: e.zones }),
+              e.note ? /* @__PURE__ */ jsx31("div", { style: { ...P.muted, fontSize: 11, marginTop: 1 }, children: e.note }) : null
             ] }),
-            inR ? /* @__PURE__ */ jsx30(Placa, { tono: "now", children: t(lang, "guia.leg.tuNivel") }) : null
+            inR ? /* @__PURE__ */ jsx31(Placa, { tono: "now", children: t(lang, "guia.leg.tuNivel") }) : null
           ] }, i);
         }),
-        !rows.length ? /* @__PURE__ */ jsx30("div", { style: P.muted, children: "—" }) : null
+        !rows.length ? /* @__PURE__ */ jsx31("div", { style: P.muted, children: "—" }) : null
       ] }, pk);
     }),
-    L.gatherNote ? /* @__PURE__ */ jsx30("p", { style: { ...P.tip, margin: 0 }, children: L.gatherNote }) : null
+    L.gatherNote ? /* @__PURE__ */ jsx31("p", { style: { ...P.tip, margin: 0 }, children: L.gatherNote }) : null
   ] });
 }
 
 // src/app.jsx
-import { Fragment as Fragment25, jsx as jsx31, jsxs as jsxs31 } from "react/jsx-runtime";
+import { Fragment as Fragment26, jsx as jsx32, jsxs as jsxs32 } from "react/jsx-runtime";
 var GRUPOS = ["personaje", "mercado", "otros"];
 var SUBPESTANAS = {
   personaje: ["perfil", "ruta", "profesiones"],
@@ -89342,9 +89970,9 @@ function Navegacion({ ids, activa, elegir, lang, etiqueta, secundaria = false, c
   const uid = useId();
   const idTab = (id) => `${uid}-tab-${id}`;
   const idPanel = (id) => `${uid}-panel-${id}`;
-  return /* @__PURE__ */ jsxs31(Tabs, { value: activa, onValueChange: elegir, style: S.navegacion, children: [
-    /* @__PURE__ */ jsx31("div", { style: secundaria ? S.filaSecundaria : S.filaPrincipal, children: /* @__PURE__ */ jsx31(TabsList, { "aria-label": etiqueta, style: secundaria ? S.listaSecundaria : S.
-    listaPrincipal, children: ids.map((id) => /* @__PURE__ */ jsx31(
+  return /* @__PURE__ */ jsxs32(Tabs, { value: activa, onValueChange: elegir, style: S.navegacion, children: [
+    /* @__PURE__ */ jsx32("div", { style: secundaria ? S.filaSecundaria : S.filaPrincipal, children: /* @__PURE__ */ jsx32(TabsList, { "aria-label": etiqueta, style: secundaria ? S.listaSecundaria : S.
+    listaPrincipal, children: ids.map((id) => /* @__PURE__ */ jsx32(
       TabsTrigger,
       {
         value: id,
@@ -89356,7 +89984,7 @@ function Navegacion({ ids, activa, elegir, lang, etiqueta, secundaria = false, c
       },
       id
     )) }) }),
-    ids.map((id) => /* @__PURE__ */ jsx31(
+    ids.map((id) => /* @__PURE__ */ jsx32(
       "div",
       {
         id: idPanel(id),
@@ -89372,16 +90000,16 @@ function Navegacion({ ids, activa, elegir, lang, etiqueta, secundaria = false, c
   ] });
 }
 function Configuracion({ lang, cambiarLang, reabrir, errorLectura }) {
-  const [estado, setEstado] = useState20("");
-  return /* @__PURE__ */ jsxs31(Fragment25, { children: [
-    /* @__PURE__ */ jsxs31("section", { style: S.tarjeta, children: [
-      /* @__PURE__ */ jsx31("strong", { children: t(lang, "config.idioma") }),
-      /* @__PURE__ */ jsx31("div", { children: /* @__PURE__ */ jsx31(SegmentedControl7, { value: lang, onChange: cambiarLang, options: [{ id: "en", label: "EN" }, { id: "es", label: "ES" }] }) })
+  const [estado, setEstado] = useState21("");
+  return /* @__PURE__ */ jsxs32(Fragment26, { children: [
+    /* @__PURE__ */ jsxs32("section", { style: S.tarjeta, children: [
+      /* @__PURE__ */ jsx32("strong", { children: t(lang, "config.idioma") }),
+      /* @__PURE__ */ jsx32("div", { children: /* @__PURE__ */ jsx32(SegmentedControl8, { value: lang, onChange: cambiarLang, options: [{ id: "en", label: "EN" }, { id: "es", label: "ES" }] }) })
     ] }),
-    /* @__PURE__ */ jsxs31("section", { style: S.tarjeta, children: [
-      /* @__PURE__ */ jsx31("strong", { children: t(lang, "config.datos") }),
-      /* @__PURE__ */ jsx31("span", { style: S.sub, children: t(lang, "config.datosNota") }),
-      /* @__PURE__ */ jsx31("div", { children: /* @__PURE__ */ jsx31(Button13, { variant: "outline", size: "xs", disabled: estado === "cargando", onClick: async () => {
+    /* @__PURE__ */ jsxs32("section", { style: S.tarjeta, children: [
+      /* @__PURE__ */ jsx32("strong", { children: t(lang, "config.datos") }),
+      /* @__PURE__ */ jsx32("span", { style: S.sub, children: t(lang, "config.datosNota") }),
+      /* @__PURE__ */ jsx32("div", { children: /* @__PURE__ */ jsx32(Button14, { variant: "outline", size: "xs", disabled: estado === "cargando", onClick: async () => {
         setEstado("cargando");
         try {
           await reabrir();
@@ -89390,8 +90018,8 @@ function Configuracion({ lang, cambiarLang, reabrir, errorLectura }) {
           setEstado("error");
         }
       }, children: t(lang, "reintentar") }) }),
-      estado === "error" && /* @__PURE__ */ jsx31("span", { role: "alert", style: S.aviso, children: t(lang, "config.error") }),
-      errorLectura && /* @__PURE__ */ jsx31("span", { role: "alert", style: S.aviso, children: errorLectura })
+      estado === "error" && /* @__PURE__ */ jsx32("span", { role: "alert", style: S.aviso, children: t(lang, "config.error") }),
+      errorLectura && /* @__PURE__ */ jsx32("span", { role: "alert", style: S.aviso, children: errorLectura })
     ] })
   ] });
 }
@@ -89408,7 +90036,7 @@ var Contencion = class extends Component {
   }
   render() {
     if (!this.state.error) return this.props.children;
-    return /* @__PURE__ */ jsx31("div", { role: "alert", style: S.aviso, children: String(this.state.error && this.state.error.message || this.state.error) });
+    return /* @__PURE__ */ jsx32("div", { role: "alert", style: S.aviso, children: String(this.state.error && this.state.error.message || this.state.error) });
   }
 };
 async function guardarConfirmado(ctx, clave, valor) {
@@ -89427,23 +90055,23 @@ function perfilInicial(guardado, build) {
   return { perfil: m.perfil, ok: validarPerfil(m.perfil, D.personaje).ok, errores: [], razaSupuesta: m.razaSupuesta };
 }
 function App({ ctx, almacen, sincronizador, ventas, puente, farmeo }) {
-  const [estado, setEstado] = useState20(null);
-  const [error, setError] = useState20("");
-  const [perfil, setPerfil] = useState20(null);
-  const [razaSupuesta, setRazaSupuesta] = useState20(false);
-  const [lang, setLang] = useState20(() => {
+  const [estado, setEstado] = useState21(null);
+  const [error, setError] = useState21("");
+  const [perfil, setPerfil] = useState21(null);
+  const [razaSupuesta, setRazaSupuesta] = useState21(false);
+  const [lang, setLang] = useState21(() => {
     const inicial = ctx.storage.get("idioma", "en") === "es" ? "es" : "en";
     setIdioma(inicial);
     return inicial;
   });
-  const [pestana, setPestana] = useState20(() => ctx.storage.get("pestana", "perfil"));
-  const [vuelta, setVuelta] = useState20(0);
+  const [pestana, setPestana] = useState21(() => ctx.storage.get("pestana", "perfil"));
+  const [vuelta, setVuelta] = useState21(0);
   const recargar = useCallback3(() => setVuelta((v) => v + 1), []);
   const releer = async () => {
     await almacen.reset();
     recargar();
   };
-  useEffect13(() => {
+  useEffect14(() => {
     let previous = sincronizador?.getState().changed;
     return sincronizador?.subscribe((s) => {
       if (s.changed !== previous) {
@@ -89452,7 +90080,7 @@ function App({ ctx, almacen, sincronizador, ventas, puente, farmeo }) {
       }
     });
   }, [sincronizador, recargar]);
-  useEffect13(() => {
+  useEffect14(() => {
     let vivo = true;
     setError("");
     almacen.read().then((v) => {
@@ -89506,16 +90134,16 @@ function App({ ctx, almacen, sincronizador, ventas, puente, farmeo }) {
     t(lang, "clase.nivel") + " " + perfil.nivel,
     nombre(D.personaje.facciones[perfil.faccion].n, lang)
   ].join(" · ") : t(lang, "perfil.vacio");
-  const cuerpo = /* @__PURE__ */ jsx31("div", { style: S.cuerpo, children: activa === "configuracion" ? /* @__PURE__ */ jsx31(Configuracion, { lang, cambiarLang, reabrir: releer, errorLectura: error }) :
-  error ? /* @__PURE__ */ jsxs31("div", { role: "alert", style: S.aviso, children: [
+  const cuerpo = /* @__PURE__ */ jsx32("div", { style: S.cuerpo, children: activa === "configuracion" ? /* @__PURE__ */ jsx32(Configuracion, { lang, cambiarLang, reabrir: releer, errorLectura: error }) :
+  error ? /* @__PURE__ */ jsxs32("div", { role: "alert", style: S.aviso, children: [
     error,
     " ",
-    /* @__PURE__ */ jsx31(Button13, { variant: "outline", size: "xs", onClick: () => releer().catch((e) => setError(e.message || String(e))), children: t(lang, "reintentar") })
-  ] }) : !estado || !perfil ? /* @__PURE__ */ jsx31("p", { role: "status", style: S.sub, children: t(lang, "cargando") }) : activa === "mercado" && !listo ? /* @__PURE__ */ jsxs31("div", { style: S.tarjeta,
+    /* @__PURE__ */ jsx32(Button14, { variant: "outline", size: "xs", onClick: () => releer().catch((e) => setError(e.message || String(e))), children: t(lang, "reintentar") })
+  ] }) : !estado || !perfil ? /* @__PURE__ */ jsx32("p", { role: "status", style: S.sub, children: t(lang, "cargando") }) : activa === "mercado" && !listo ? /* @__PURE__ */ jsxs32("div", { style: S.tarjeta,
   children: [
-    /* @__PURE__ */ jsx31("span", { children: t(lang, "mercado.sinPerfil") }),
-    /* @__PURE__ */ jsx31("div", { children: /* @__PURE__ */ jsx31(Button13, { size: "xs", onClick: () => cambiarPestana("personaje"), children: t(lang, "tab.personaje") }) })
-  ] }) : /* @__PURE__ */ jsx31(Contencion, { children: /* @__PURE__ */ jsx31(
+    /* @__PURE__ */ jsx32("span", { children: t(lang, "mercado.sinPerfil") }),
+    /* @__PURE__ */ jsx32("div", { children: /* @__PURE__ */ jsx32(Button14, { size: "xs", onClick: () => cambiarPestana("personaje"), children: t(lang, "tab.personaje") }) })
+  ] }) : /* @__PURE__ */ jsx32(Contencion, { children: /* @__PURE__ */ jsx32(
     Vista,
     {
       ctx,
@@ -89533,12 +90161,12 @@ function App({ ctx, almacen, sincronizador, ventas, puente, farmeo }) {
       irA: cambiarPestana
     }
   ) }) }, activa);
-  return /* @__PURE__ */ jsxs31("div", { style: S.pagina, children: [
-    /* @__PURE__ */ jsxs31("div", { style: S.cabecera, children: [
-      /* @__PURE__ */ jsx31("strong", { children: t(lang, "app") }),
-      /* @__PURE__ */ jsx31("span", { style: S.sub, children: resumen2 })
+  return /* @__PURE__ */ jsxs32("div", { style: S.pagina, children: [
+    /* @__PURE__ */ jsxs32("div", { style: S.cabecera, children: [
+      /* @__PURE__ */ jsx32("strong", { children: t(lang, "app") }),
+      /* @__PURE__ */ jsx32("span", { style: S.sub, children: resumen2 })
     ] }),
-    /* @__PURE__ */ jsx31(Navegacion, { ids: GRUPOS, activa: grupo, elegir: cambiarPestana, lang, etiqueta: t(lang, "nav.principal"), children: visibles ? /* @__PURE__ */ jsx31(
+    /* @__PURE__ */ jsx32(Navegacion, { ids: GRUPOS, activa: grupo, elegir: cambiarPestana, lang, etiqueta: t(lang, "nav.principal"), children: visibles ? /* @__PURE__ */ jsx32(
       Navegacion,
       {
         ids: visibles,
@@ -89856,8 +90484,76 @@ var MAX_SAFE = Number.MAX_SAFE_INTEGER;
 function fail(msg) {
   throw new Error(msg);
 }
-function isInt(v) {
+function isInt2(v) {
   return Number.isInteger(v);
+}
+var OBS_RE = /^(\d{1,6}),(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{0,16})$/;
+function obsDe(v) {
+  if (typeof v === "string") {
+    const m = OBS_RE.exec(v);
+    if (!m) fail("invalid item");
+    return { d: Number(m[1]), m: Number(m[2]), hi: Number(m[3]), lo: Number(m[4]), av: m[5] === "" ? null : Number(m[5]) };
+  }
+  if (!v || typeof v !== "object") fail("invalid item");
+  return v;
+}
+var CASAS2 = ["Horde", "Alliance", "Neutral"];
+var CASA_RE = /^(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,6})$/;
+var MAX_CASAS_DIAS = 62;
+var MAX_SLOTS_DIA = 12;
+var MAX_CASAS_OBS = 25e4;
+function textoCorto(v, max = 60) {
+  return typeof v === "string" && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+}
+function parseCasas(c) {
+  if (c == null) return null;
+  if (typeof c !== "object" || c.v !== 1 || !c.dias || typeof c.dias !== "object") fail("invalid houses block");
+  const diasK = Object.keys(c.dias);
+  if (diasK.length > MAX_CASAS_DIAS) fail("too many house days");
+  const dias = [];
+  let total = 0;
+  for (const dk of diasK) {
+    const day = Number(dk);
+    if (!isInt2(day) || day < 0 || day > DAY_MAX) fail("invalid house day");
+    const slots = c.dias[dk];
+    if (!slots || typeof slots !== "object") fail("invalid house day");
+    const sk = Object.keys(slots);
+    if (sk.length > MAX_SLOTS_DIA) fail("too many houses");
+    for (const k of sk) {
+      const s = slots[k];
+      if (!s || typeof s !== "object" || !textoCorto(s.grupo) || !CASAS2.includes(s.casa) || k !== `${s.grupo}|${s.casa}`) fail("invalid house slot");
+      if (!isInt2(s.at) || s.at <= 0) fail("invalid house timestamp");
+      if (s.fj != null && s.fj !== "Horde" && s.fj !== "Alliance") fail("invalid house faction");
+      if (!s.items || typeof s.items !== "object") fail("invalid house items");
+      const keys = Object.keys(s.items);
+      total += keys.length;
+      if (total > MAX_CASAS_OBS) fail("too many house observations");
+      const items = /* @__PURE__ */ Object.create(null);
+      for (const key of keys) {
+        if (!/^[1-9]\d{0,8}$/.test(key)) fail("invalid house item key");
+        const m = typeof s.items[key] === "string" ? CASA_RE.exec(s.items[key]) : null;
+        if (!m) fail("invalid house item");
+        const o = { m: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]), av: Number(m[4]), n: Number(m[5]) };
+        if (o.m <= 0 || o.lo <= 0 || o.lo > o.hi || o.n < 1 || ![o.m, o.lo, o.hi, o.av].every(Number.isSafeInteger)) fail("invalid house item");
+        items[key] = o;
+      }
+      dias.push({ day, grupo: s.grupo, casa: s.casa, fj: s.fj ?? null, at: s.at, completo: s.c === 1, items });
+    }
+  }
+  dias.sort((a, b) => a.day - b.day || a.at - b.at);
+  let ultima = null;
+  const u = c.ultima;
+  if (u && typeof u === "object" && isInt2(u.at) && u.at > 0) {
+    ultima = {
+      casa: CASAS2.includes(u.casa) ? u.casa : null,
+      metodo: textoCorto(u.metodo, 40) ? u.metodo : null,
+      npc: isInt2(u.npc) && u.npc > 0 ? u.npc : null,
+      grupo: textoCorto(u.grupo) ? u.grupo : null,
+      fj: u.fj === "Horde" || u.fj === "Alliance" ? u.fj : null,
+      at: u.at
+    };
+  }
+  return { dias, ultima };
 }
 function parseBridge(bytes) {
   if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > BRIDGE_MAX_BYTES) fail("invalid input size");
@@ -89871,9 +90567,9 @@ function parseBridge(bytes) {
   for (const dk of days) {
     const day = Number(dk);
     const e = db.entries[dk];
-    if (!isInt(day) || day < 0 || day > DAY_MAX) fail("invalid entry day");
+    if (!isInt2(day) || day < 0 || day > DAY_MAX) fail("invalid entry day");
     if (!e || typeof e !== "object") fail("invalid entry");
-    if (!isInt(e.at) || e.at <= 0) fail("invalid entry timestamp");
+    if (!isInt2(e.at) || e.at <= 0) fail("invalid entry timestamp");
     if (typeof e.realm !== "string" || !e.realm || e.realm.length > 200) fail("invalid entry realm");
     if (!e.items || typeof e.items !== "object") fail("invalid entry items");
     const keys = Object.keys(e.items);
@@ -89883,27 +90579,26 @@ function parseBridge(bytes) {
     const items = /* @__PURE__ */ Object.create(null);
     for (const k of keys) {
       if (!k || k.length > 200 || k === "__proto__" || k === "constructor" || k === "prototype") fail("invalid item key");
-      const it = e.items[k];
-      if (!it || typeof it !== "object") fail("invalid item");
-      if (!isInt(it.d) || it.d < 0 || it.d > DAY_MAX) fail("invalid item day");
+      const it = obsDe(e.items[k]);
+      if (!isInt2(it.d) || it.d < 0 || it.d > DAY_MAX) fail("invalid item day");
       for (const f of ["m", "hi", "lo"]) {
-        if (!isInt(it[f]) || it[f] <= 0 || it[f] > MAX_SAFE) fail("invalid item price");
+        if (!isInt2(it[f]) || it[f] <= 0 || it[f] > MAX_SAFE) fail("invalid item price");
       }
       if (it.lo > it.hi) fail("invalid item price range");
-      if (it.av != null && (!isInt(it.av) || it.av < 0 || it.av > MAX_SAFE)) fail("invalid item quantity");
+      if (it.av != null && (!isInt2(it.av) || it.av < 0 || it.av > MAX_SAFE)) fail("invalid item quantity");
       items[k] = { d: it.d, m: it.m, hi: it.hi, lo: it.lo, av: it.av == null ? null : it.av };
     }
     entries.push({ day, at: e.at, realm: e.realm, items });
   }
   entries.sort((a, b) => a.day - b.day || a.at - b.at);
-  const retentionDays = isInt(db.retentionDays) && db.retentionDays >= 1 && db.retentionDays <= 60 ? db.retentionDays : 14;
+  const retentionDays = isInt2(db.retentionDays) && db.retentionDays >= 1 && db.retentionDays <= 60 ? db.retentionDays : 14;
   const PERSONAGEM_MAX = 512 * 1024;
   let personagem = null;
   const pj = db.personagem;
   if (pj && typeof pj === "object" && typeof pj.simc === "string" && pj.simc.length > 0 && pj.simc.length <= PERSONAGEM_MAX) {
     personagem = {
       simc: pj.simc,
-      capturado: isInt(pj.capturado) && pj.capturado > 0 ? pj.capturado : null,
+      capturado: isInt2(pj.capturado) && pj.capturado > 0 ? pj.capturado : null,
       origem: "addon"
     };
   }
@@ -89912,7 +90607,7 @@ function parseBridge(bytes) {
   if (pe && typeof pe === "object" && typeof pe.erro === "string" && pe.erro.length > 0 && pe.erro.length <= 4096) {
     personagemErro = {
       erro: pe.erro,
-      capturado: isInt(pe.capturado) && pe.capturado > 0 ? pe.capturado : null
+      capturado: isInt2(pe.capturado) && pe.capturado > 0 ? pe.capturado : null
     };
   }
   const pawn = parsePawnCaptura(db.pawn);
@@ -89921,11 +90616,17 @@ function parseBridge(bytes) {
   if (pwe && typeof pwe === "object" && typeof pwe.erro === "string" && pwe.erro.length > 0 && pwe.erro.length <= 4096) {
     pawnErro = {
       erro: pwe.erro,
-      capturado: isInt(pwe.capturado) && pwe.capturado > 0 ? pwe.capturado : null
+      capturado: isInt2(pwe.capturado) && pwe.capturado > 0 ? pwe.capturado : null
     };
   }
   const pawnCatalogo = parsePawnCatalogo(db.pawnCatalogo);
-  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo };
+  let casas = null;
+  try {
+    casas = parseCasas(db.casas);
+  } catch {
+    casas = null;
+  }
+  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo, casas };
 }
 function bridgeToSnapshot(journal, { now = /* @__PURE__ */ new Date() } = {}) {
   const realms = /* @__PURE__ */ new Map();
@@ -90055,8 +90756,32 @@ la misma carpeta SavedVariables de Auctionator." } : { status: "no-folder" };
   }
 }
 function createBridgeSync(ctx, marketSync) {
-  let state = { status: "idle", enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null };
+  let state = { status: "idle", enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null };
   let stopped = false, busy = false, lastDigest = null;
+  const casasStore = createCasasStore(ctx);
+  const exportarCasas = async (store) => {
+    try {
+      if (!store) return false;
+      return await exportarCasasAgente(ctx, contextoAgenteCasas(store, { hoy: diaDe(), comision: await leerComision(ctx) }));
+    } catch {
+      return false;
+    }
+  };
+  const syncCasas = async (journal) => {
+    if (!journal.casas) return;
+    try {
+      const previo = await casasStore.read();
+      const { store, cambios } = fusionarCasas(previo, journal.casas, { hoy: diaDe() });
+      if (stopped) return;
+      if (cambios > 0 || !previo || JSON.stringify(previo.ultima ?? null) !== JSON.stringify(store.ultima ?? null)) {
+        const saved = await casasStore.save(store);
+        publish({ casas: saved, casasError: null });
+        await exportarCasas(saved);
+      }
+    } catch (e) {
+      publish({ casasError: String(e?.message || e).slice(0, 200) });
+    }
+  };
   const listeners = /* @__PURE__ */ new Set();
   const publish = (patch) => {
     if (stopped) return;
@@ -90129,6 +90854,7 @@ function createBridgeSync(ctx, marketSync) {
       publish({ pawnStats: "error", pawnStatsError: String(e?.message || e).slice(0, 200) });
     }
     await syncCatalogoPawn(hit);
+    await syncCasas(journal);
     if (!journal.entries.length) {
       lastDigest = hash;
       const r2 = { status: "ok", message: "El diario del puente está vacío. Haz un escaneo y /reload.", entries: 0, items: 0, lastDay: null, lastCaptureAt: null, error: null };
@@ -90180,9 +90906,19 @@ function createBridgeSync(ctx, marketSync) {
     restore: () => exclusive(async () => {
       const value = await ctx.storage.get("bridge-auto");
       if (stopped) return;
-      state = { ...state, enabled: value !== false };
+      let casas = state.casas, casasError = state.casasError;
+      try {
+        casas = await casasStore.read();
+      } catch (e) {
+        casasError = String(e?.message || e).slice(0, 200);
+      }
+      state = { ...state, enabled: value !== false, casas, casasError };
+      if (casas) void exportarCasas(casas);
       publish({ status: state.enabled ? "idle" : "paused" });
     }),
+    // La vista llama esto tras cambiar la comisión supuesta: reescribe el
+    // contexto del agente con la comisión nueva.
+    exportarCasas: () => exportarCasas(state.casas),
     poll,
     read: ({ pick = false } = {}) => exclusive(async () => {
       if (stopped) return { status: "stopped" };
@@ -90249,7 +90985,7 @@ function limpiarClavesHeredadas(storage = almacenamientoLocal()) {
 }
 
 // src/plugin.src.jsx
-import { jsx as jsx32 } from "react/jsx-runtime";
+import { jsx as jsx33 } from "react/jsx-runtime";
 var RUTA = "/wow-forever";
 var plugin_src_default = {
   id: "wow-hunter-guide",
@@ -90272,7 +91008,7 @@ Plan de farmeo por oro realizado, calibrado con tus sesiones.",
     startFarmSync(ctx, farmeo);
     ctx.registerMany([
       { id: "nav", area: SIDEBAR_NAV_AREA, order: 73, data: { path: RUTA, label: "WoW Forever", codicon: "target" } },
-      { id: "route", area: ROUTES_AREA, data: { path: RUTA }, render: () => /* @__PURE__ */ jsx32(App, { ctx, almacen, sincronizador, ventas, puente, farmeo }) },
+      { id: "route", area: ROUTES_AREA, data: { path: RUTA }, render: () => /* @__PURE__ */ jsx33(App, { ctx, almacen, sincronizador, ventas, puente, farmeo }) },
       { id: "open", area: PALETTE_AREA, data: {
         id: "wow-forever.open",
         label: "WoW Forever: abrir guía y mercado",

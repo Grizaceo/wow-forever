@@ -4,9 +4,24 @@
 
 Una clave de Auctionator como `PvE` o `PvP` no demuestra la región ni si un precio vino de una casa capital o neutral. Tampoco lo demuestra la ubicación del personaje al exportar. Una base histórica completa puede contener observaciones de varias visitas.
 
-La topología efectiva de las casas neutrales de Forever **no está confirmada por este plugin**. No se crean mercados Horda/Alianza/Neutral por analogía con Classic. Las cifras 5%/15% publicadas en guías son evidencia secundaria, no tasas universales configuradas por defecto.
+La casa neutral y la de cada facción muestran ofertas distintas en Forever (observado por el usuario, 2026-12-01). Auctionator no lo refleja: guarda todo bajo `<reglas> <facción del personaje>` (p. ej. `PvP Horde`, código de Auctionator 357 `Source_ModernAH/Variables/Main.lua`), así que en su archivo los escaneos de Bahía del Botín, Gadgetzan o Vista Eterna quedan mezclados con los de tu capital. Para separarlas, el addon WoWForeverBridge 1.4.0 anota por su cuenta lo que muestra cada casa (sección **Precios por casa** abajo).
 
 La inspección del paquete público [Auctionator 340](https://curseforge.com/wow/addons/auctionator/files/9037876) describe separación regional por ruleset, no una clave explícita neutral/capital. No demuestra la versión instalada del usuario.
+
+## Precios por casa (WoWForeverBridge 1.4.0)
+
+Al abrir una casa de subastas, el addon la identifica con dos señales que no dependen del idioma del cliente:
+
+- el **ID del subastador** (`UnitGUID("npc")`), comparado con la lista de subastadores de Classic de CMaNGOS classic-db (`creature_template` con `NpcFlags` 4096). Son neutrales los de facción 120 (Bahía del Botín: 9858, 15677, 15681), 474 (Gadgetzan: 8661) y 855 (Vista Eterna: 9857);
+- la **facción del subastador** (`UnitFactionGroup("npc")`): `Horde`/`Alliance` en las capitales y `nil` en los goblins neutrales (documentado en warcraft.wiki.gg, API_UnitFactionGroup).
+
+Si las dos señales discrepan, o no hay subastador a la vista, la casa queda sin identificar y sus precios solo van al diario general. Con la casa identificada, el addon anota los resultados que esa casa muestra (búsquedas, escaneo resumido de Auctionator y escaneo completo replicado), uno por ítem simple (sin armas, armaduras, mascotas ni variantes con sufijo), con la semántica diaria del diario: último mínimo, mínimo y máximo del día, unidades y veces visto. La evidencia de la última detección (casa, método, ID del subastador) viaja con el diario y se muestra en Mercado.
+
+El plugin guarda esos días en un historial propio (`casas-{a,b}.json`, 45 días, ≤3,5 MB) aparte del almacén de mercado, y compara la casa de tu facción con la neutral en la tarjeta **¿Dónde vender?**.
+
+**Comisión: supuesto editable.** El juego no expone la comisión por API (no hay función en `C_AuctionHouse` que la devuelva). Por decisión del usuario (2026-12-01), la comparación por casa usa los valores de Classic, **5 % en la casa de facción y 15 % en la neutral**, rotulados siempre como supuesto y editables en la tarjeta. El depósito no se cuenta: se devuelve si el ítem se vende y se pierde si expira (en la neutral es mayor). Medir la comisión real desde las facturas del correo queda como mejora posible.
+
+Esta excepción vale solo para la comparación por casa del addon. La comparación capital/neutral de **fuentes aisladas importadas a mano** (abajo) mantiene su regla: sin tasa verificada, el neto es un escenario.
 
 ## Regla de confianza
 
@@ -34,7 +49,9 @@ El agente no necesita abrir archivos privados de cuenta para probar estas reglas
 
 ## Comprobación pendiente dentro del juego
 
-Para cerrar la duda neutral/capital, obtener búsquedas de varias ofertas identificables en ambas ubicaciones, misma región y ruleset, próximas en el tiempo. Un precio mínimo idéntico o distinto por sí solo no basta: las ofertas cambian continuamente. Contrastar también lo que el exportador conserva por cada observación.
+Con el addon 1.4.0, `/wfb casa` dice qué casa detectó y con qué señal; tras buscar el mismo ítem en tu capital y en una casa neutral, la tarjeta **¿Dónde vender?** debe mostrar dos precios distintos. Pasos en `addon/WoWForeverBridge/VERIFICAR.md`.
+
+Para fuentes aisladas importadas a mano, la regla anterior sigue igual. Para cerrar la duda neutral/capital, obtener búsquedas de varias ofertas identificables en ambas ubicaciones, misma región y ruleset, próximas en el tiempo. Un precio mínimo idéntico o distinto por sí solo no basta: las ofertas cambian continuamente. Contrastar también lo que el exportador conserva por cada observación.
 
 No es necesario publicar, cancelar, comprar ni transferir oro para esta comprobación. Si no hay evidencia reproducible, la conclusión sigue siendo **no determinado**.
 
