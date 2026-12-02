@@ -667,11 +667,17 @@ ok(slotN.items['15502'] == nil, 'equipo no se anota'); ok(slotN.items['2589'] ==
 eq(slotN.fj, 'Horde', 'anota la facción del personaje')
 sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_ADDED', { { itemKey = { itemID = 4306, itemSuffix = 0 }, minPrice = 45, totalQuantity = 12 } })
 eq(L.decodeCasa(slotN.items['4306']).lo, 45, 'resultados añadidos se anotan')
+-- Una búsqueda resumida grande (p. ej. una categoría entera) no es un escaneo completo.
+browse = {}
+for i = 1, 600 do browse[i] = { itemKey = { itemID = 4306, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }, minPrice = 45, totalQuantity = 1 } end
+sc2['OnEvent'](nil, 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')
+eq(slotN.c, nil, 'búsqueda resumida de 600 resultados no marca la casa como escaneada entera')
 sc2['OnEvent'](nil, 'COMMODITY_SEARCH_RESULTS_UPDATED', 2589)
 local o2589 = L.decodeCasa(slotN.items['2589'])
 eq(o2589.m, 77, 'búsqueda de mercancía: precio unitario'); eq(o2589.av, 400, 'búsqueda de mercancía: unidades')
 sc2['OnEvent'](nil, 'ITEM_SEARCH_RESULTS_UPDATED', { itemID = 4306, itemSuffix = 0, battlePetSpeciesID = 0 })
-eq(L.decodeCasa(slotN.items['4306']).m, 300, 'búsqueda de ítem: mínimo unitario')
+eq(L.decodeCasa(slotN.items['4306']).m, 500, 'búsqueda de ítem: buyoutAmount ya es por unidad (no se divide)')
+ok(L.decodeCasa(slotN.items['4306']).av >= 4, 'búsqueda de ítem: unidades (máximo del día)')
 
 -- Escaneo completo en tandas.
 replicaInfo = {}

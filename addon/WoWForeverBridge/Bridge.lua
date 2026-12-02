@@ -187,12 +187,10 @@ local function eventoCasa(event, ...)
   if not casaActual or not casaActual.casa or not C_AuctionHouse then return end
   local arg = ...
   if event == 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED' then
+    -- Una búsqueda resumida puede venir filtrada (categoría, texto): nunca marca la
+    -- casa como escaneada entera. Solo el escaneo replicado lo hace (pasoReplica).
     local ok, lista = pcall(C_AuctionHouse.GetBrowseResults)
-    if ok then
-      local n = observarResultados(lista)
-      local okFull, full = pcall(C_AuctionHouse.HasFullBrowseResults)
-      if n >= 500 and okFull and full == true then marcarCompleto() end
-    end
+    if ok then observarResultados(lista) end
   elseif event == 'AUCTION_HOUSE_BROWSE_RESULTS_ADDED' then
     observarResultados(arg)
   elseif event == 'COMMODITY_SEARCH_RESULTS_UPDATED' then
@@ -210,7 +208,10 @@ local function eventoCasa(event, ...)
         local ok, r = pcall(C_AuctionHouse.GetItemSearchResultInfo, k, i)
         local b, q = ok and type(r) == 'table' and r.buyoutAmount or nil, ok and type(r) == 'table' and r.quantity or nil
         if type(b) == 'number' and b > 0 and type(q) == 'number' and q > 0 then
-          local u = math.floor(b / q)
+          -- En la casa moderna buyoutAmount de una búsqueda de ítem ya es por unidad:
+          -- Auctionator lo guarda tal cual (SaleItem.lua, ProcessItemResults). Solo el
+          -- escaneo replicado entrega el precio del lote entero.
+          local u = math.floor(b)
           if min == nil or u < min then min = u end
           qty = qty + q
         end

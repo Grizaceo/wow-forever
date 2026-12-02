@@ -54,6 +54,10 @@ await resumen.filter({ hasText: 'tu facción en 0' }).waitFor()
 check('comisión editada cambia el veredicto', await resumen.innerText().then(t => t.includes('conviene la neutral en 1, tu facción en 0, da casi igual (±5 % de neto) en 1')))
 await p.waitForFunction(() => JSON.parse(archivosData.get('casas-agente.json')).comision.neutralBps === 500, null, { timeout: 10000 })
 check('el agente recibe la comisión editada', true)
+// Un campo vacío no se guarda como 0 %: Aplicar queda desactivado.
+await tarjeta.locator('[data-testid="casas-comision-neutral"]').fill('')
+check('comisión vacía no se puede aplicar', await tarjeta.locator('[data-testid="casas-comision-guardar"]').isDisabled())
+await tarjeta.locator('[data-testid="casas-comision-neutral"]').fill('5')
 
 // Detalle del ítem: bloque «¿Dónde vender este ítem?».
 await filas.first().getByRole('button').click()

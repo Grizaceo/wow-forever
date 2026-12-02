@@ -58,23 +58,49 @@ test('parseBridge: bloque casas con dos casas el mismo día y evidencia de la ú
   assert.equal(p.casas.ultima.casa, 'Neutral')
 })
 
-test('parseCasas: rechaza casas, claves y valores inválidos; un bloque roto no tumba el diario', () => {
-  const base = () => ({ v: 1, dias: { 2525: { 'PvP|Neutral': { grupo: 'PvP', casa: 'Neutral', at: 5, items: { 4306: '1,1,1,0,1' } } } } })
-  assert.equal(parseCasas(base()).dias.length, 1)
-  const roto = f => { const c = base(); f(c.dias[2525]['PvP|Neutral'], c); return () => parseCasas(c) }
-  assert.throws(roto(s => { s.casa = 'Goblin' }))
-  assert.throws(roto((s, c) => { c.dias[2525] = { 'PvP|Horde': s } }))
-  assert.throws(roto(s => { s.items = { 'gr:1:x': '1,1,1,0,1' } }))
-  assert.throws(roto(s => { s.items = { 4306: '2,3,1,0,1' } }))
-  assert.throws(roto(s => { s.items = { 4306: '1,1,1,0,0' } }))
-  assert.throws(roto(s => { s.fj = 'Goblin' }))
+test('parseCasas: omite registros inválidos sin tumbar el bloque y los cuenta', () => {
+  const base = () => ({ v: 1, dias: { 2525: { 'PvP|Neutral': { grupo: 'PvP', casa: 'Neutral', at: 5, items: { 4306: '1,1,1,0,1', 2589: '2,2,2,0,1' } } } } })
+  const ok = parseCasas(base())
+  assert.equal(ok.dias.length, 1); assert.equal(ok.descartados, 0)
+  const con = f => { const c = base(); f(c.dias[2525]['PvP|Neutral'], c); return parseCasas(c) }
+  // Casa, clave, facción o grupo inválidos: se omite esa casa del día.
+  for (const f of [s => { s.casa = 'Goblin' }, (s, c) => { c.dias[2525] = { 'PvP|Horde': s } }, s => { s.fj = 'Goblin' }, s => { s.at = 0 }]) {
+    const r = con(f)
+    assert.equal(r.dias.length, 0); assert.equal(r.descartados, 1)
+  }
+  // Un precio malo: se omite solo ese ítem.
+  for (const v of ['2,3,1,0,1', '1,1,1,0,0', '1.5e+14,1,1,0,1']) {
+    const r = con(s => { s.items[4306] = v })
+    assert.deepEqual(Object.keys(r.dias[0].items), ['2589']); assert.equal(r.descartados, 1)
+  }
+  assert.deepEqual(Object.keys(con(s => { s.items['gr:1:x'] = '1,1,1,0,1' }).dias[0].items).sort(), ['2589', '4306'].sort())
+  // Un grupo «__proto__» nunca llega al historial.
+  const proto = { v: 1, dias: { 2525: { ['__proto__|Neutral']: { grupo: '__proto__', casa: 'Neutral', at: 5, items: { 4306: '1,1,1,0,1' } } } } }
+  assert.equal(parseCasas(JSON.parse(JSON.stringify(proto))).dias.length, 0)
   assert.throws(() => parseCasas({ v: 2, dias: {} }))
   assert.equal(parseCasas(undefined), null)
-  // En parseBridge el bloque roto queda en null y el diario se lee igual.
+  // En parseBridge un bloque con un registro malo conserva el resto y el diario.
   const p = parseBridge(enc(luaDiario({ entries: { 2525: { at: 1765000000, realm: 'PvP Horde', items: { '2589': '2525,1,1,1,1' } } },
-    casas: { dias: { 2525: { 'PvP|Neutral': slot('PvP', 'Goblin', 1, { 1: '1,1,1,1,1' }) } } } })))
-  assert.equal(p.casas, null)
+    casas: { dias: { 2525: { 'PvP|Neutral': slot('PvP', 'Goblin', 1, { 1: '1,1,1,1,1' }), 'PvP|Horde': slot('PvP', 'Horde', 2, { 4306: '1,1,1,1,1' }) } } } })))
+  assert.equal(p.casas.dias.length, 1); assert.equal(p.casas.descartados, 1); assert.equal(p.casasErro, null)
   assert.equal(p.entries.length, 1)
+})
+
+test('parseCasas: con más de 12 casas en un día conserva las más recientes', () => {
+  const slots = {}
+  for (let i = 0; i < 15; i++) slots[`R${i}|Horde`] = { grupo: `R${i}`, casa: 'Horde', at: 100 + i, items: { 4306: '1,1,1,0,1' } }
+  const r = parseCasas({ v: 1, dias: { 2525: slots } })
+  assert.equal(r.dias.length, 12); assert.equal(r.descartados, 3)
+  assert.ok(r.dias.every(d => d.at >= 103), 'se descartan las tres más antiguas')
+})
+
+test('parseBridge: un bloque casas rechazado se informa en casasErro (no parece un addon viejo)', () => {
+  const dias = {}
+  for (let d = 2400; d < 2470; d++) dias[d] = { 'PvP|Horde': slot('PvP', 'Horde', 1, { 4306: '1,1,1,1,1' }) }
+  const p = parseBridge(enc(luaDiario({ entries: { 2525: { at: 1765000000, realm: 'PvP Horde', items: { '2589': '2525,1,1,1,1' } } }, casas: { dias } })))
+  assert.equal(p.casas, null); assert.match(p.casasErro, /too many house days/)
+  assert.equal(p.entries.length, 1)
+  assert.equal(parseBridge(enc(luaDiario({ entries: { 2525: { at: 1765000000, realm: 'PvP Horde', items: { '2589': '2525,1,1,1,1' } } } }))).casasErro, null)
 })
 
 const addon = (...dias) => ({ dias, ultima: null })
@@ -140,6 +166,8 @@ test('veredicto: una sola casa distingue «sin ofertas» (escaneo completo) de �
   assert.equal(veredicto(f, null, null, { hoy: 2521 }).tipo, 'falta-neutral')
   assert.equal(veredicto(f, null, null, { hoy: 2521, completosNeutral: [2520] }).tipo, 'sin-ofertas-neutral')
   assert.equal(veredicto(f, null, null, { hoy: 2521, completosNeutral: [2500] }).tipo, 'falta-neutral', 'escaneo viejo no cuenta')
+  assert.equal(veredicto(f, null, null, { hoy: 2521, completosNeutral: [2516] }).tipo, 'falta-neutral', 'escaneo anterior a verlo en tu facción no cuenta')
+  assert.equal(veredicto(null, { ...f, ultimoDia: 2519 }, null, { hoy: 2521, completosFaccion: [2516] }).tipo, 'falta-faccion', 'lo mismo del lado de tu facción')
   assert.equal(veredicto(null, f, null, { hoy: 2521, completosFaccion: [2521] }).tipo, 'sin-ofertas-faccion')
   assert.equal(veredicto(null, null, null, { hoy: 2521 }).tipo, 'sin-datos')
 })
@@ -217,4 +245,13 @@ test('createCasasStore: guarda en A/B con revisión y rechaza un índice huérfa
   const huerfano = ctxFalso()
   huerfano._files.set('casas-a.json', '{}')
   await assert.rejects(() => createCasasStore(huerfano).read(), /índice ausente/)
+})
+
+test('compararCasas: sin facción anotada usa la de la última casa o la única con datos', () => {
+  const items = { 4306: [[2520, 100, 100, 100, 5, 1], [2521, 100, 100, 100, 5, 1]] }
+  const base = () => ({ v: 1, grupos: { PvP: { fj: null, at: 0, casas: { Alliance: { completos: [], items }, Neutral: { completos: [], items: { 4306: [[2521, 150, 150, 150, 2, 1]] } } } } }, ultima: null })
+  assert.equal(compararCasas(base(), { hoy: 2521 }).faccion, 'Alliance', 'única casa de facción con datos')
+  const conUltima = { ...base(), ultima: { casa: 'Neutral', metodo: 'id+faccion', npc: 8661, grupo: 'PvP', fj: 'Horde', at: 9 } }
+  assert.equal(compararCasas(conUltima, { hoy: 2521 }).faccion, 'Horde', 'la facción de la última casa abierta manda')
+  assert.equal(validCasasStore({ v: 1, grupos: JSON.parse('{"__proto__":{"fj":null,"at":0,"casas":{}}}'), ultima: null }), false)
 })

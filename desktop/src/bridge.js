@@ -40,42 +40,45 @@ function obsDe(v) {
 const CASAS = ['Horde', 'Alliance', 'Neutral']
 const CASA_RE = /^(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,6})$/
 const MAX_CASAS_DIAS = 62, MAX_SLOTS_DIA = 12, MAX_CASAS_OBS = 250000
+const CLAVES_PROHIBIDAS = new Set(['__proto__', 'constructor', 'prototype'])
 function textoCorto(v, max = 60) { return typeof v === 'string' && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v) }
+export function grupoValido(g) { return textoCorto(g) && !CLAVES_PROHIBIDAS.has(g) }
 
 export function parseCasas(c) {
   if (c == null) return null
   if (typeof c !== 'object' || c.v !== 1 || !c.dias || typeof c.dias !== 'object') fail('invalid houses block')
   const diasK = Object.keys(c.dias)
   if (diasK.length > MAX_CASAS_DIAS) fail('too many house days')
+  // Un registro malo (casa, día o precio) se omite y se cuenta en `descartados`:
+  // no tumba el resto del bloque. Solo la forma del bloque y su tamaño lo rechazan.
   const dias = []
-  let total = 0
+  let total = 0, descartados = 0
   for (const dk of diasK) {
     const day = Number(dk)
-    if (!isInt(day) || day < 0 || day > DAY_MAX) fail('invalid house day')
     const slots = c.dias[dk]
-    if (!slots || typeof slots !== 'object') fail('invalid house day')
-    const sk = Object.keys(slots)
-    if (sk.length > MAX_SLOTS_DIA) fail('too many houses')
-    for (const k of sk) {
+    if (!isInt(day) || day < 0 || day > DAY_MAX || !slots || typeof slots !== 'object') { descartados++; continue }
+    const delDia = []
+    for (const k of Object.keys(slots)) {
       const s = slots[k]
-      if (!s || typeof s !== 'object' || !textoCorto(s.grupo) || !CASAS.includes(s.casa) || k !== `${s.grupo}|${s.casa}`) fail('invalid house slot')
-      if (!isInt(s.at) || s.at <= 0) fail('invalid house timestamp')
-      if (s.fj != null && s.fj !== 'Horde' && s.fj !== 'Alliance') fail('invalid house faction')
-      if (!s.items || typeof s.items !== 'object') fail('invalid house items')
+      const valido = s && typeof s === 'object' && grupoValido(s.grupo) && CASAS.includes(s.casa) && k === `${s.grupo}|${s.casa}` &&
+        isInt(s.at) && s.at > 0 && (s.fj == null || s.fj === 'Horde' || s.fj === 'Alliance') && s.items && typeof s.items === 'object'
+      if (!valido) { descartados++; continue }
       const keys = Object.keys(s.items)
       total += keys.length
       if (total > MAX_CASAS_OBS) fail('too many house observations')
       const items = Object.create(null)
       for (const key of keys) {
-        if (!/^[1-9]\d{0,8}$/.test(key)) fail('invalid house item key')
-        const m = typeof s.items[key] === 'string' ? CASA_RE.exec(s.items[key]) : null
-        if (!m) fail('invalid house item')
-        const o = { m: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]), av: Number(m[4]), n: Number(m[5]) }
-        if (o.m <= 0 || o.lo <= 0 || o.lo > o.hi || o.n < 1 || ![o.m, o.lo, o.hi, o.av].every(Number.isSafeInteger)) fail('invalid house item')
+        const m = /^[1-9]\d{0,8}$/.test(key) && typeof s.items[key] === 'string' ? CASA_RE.exec(s.items[key]) : null
+        const o = m && { m: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]), av: Number(m[4]), n: Number(m[5]) }
+        if (!o || o.m <= 0 || o.lo <= 0 || o.lo > o.hi || o.n < 1 || ![o.m, o.lo, o.hi, o.av].every(Number.isSafeInteger)) { descartados++; continue }
         items[key] = o
       }
-      dias.push({ day, grupo: s.grupo, casa: s.casa, fj: s.fj ?? null, at: s.at, completo: s.c === 1, items })
+      delDia.push({ day, grupo: s.grupo, casa: s.casa, fj: s.fj ?? null, at: s.at, completo: s.c === 1, items })
     }
+    // Muchas casas el mismo día (alts en varios reinos): se quedan las más recientes.
+    delDia.sort((a, b) => b.at - a.at)
+    descartados += Math.max(0, delDia.length - MAX_SLOTS_DIA)
+    dias.push(...delDia.slice(0, MAX_SLOTS_DIA))
   }
   dias.sort((a, b) => a.day - b.day || a.at - b.at)
   let ultima = null
@@ -85,12 +88,12 @@ export function parseCasas(c) {
       casa: CASAS.includes(u.casa) ? u.casa : null,
       metodo: textoCorto(u.metodo, 40) ? u.metodo : null,
       npc: isInt(u.npc) && u.npc > 0 ? u.npc : null,
-      grupo: textoCorto(u.grupo) ? u.grupo : null,
+      grupo: grupoValido(u.grupo) ? u.grupo : null,
       fj: u.fj === 'Horde' || u.fj === 'Alliance' ? u.fj : null,
       at: u.at,
     }
   }
-  return { dias, ultima }
+  return { dias, ultima, descartados }
 }
 
 // parseBridge(bytes) -> { version, retentionDays, entries:[{day, at, realm, items}] }
@@ -167,9 +170,9 @@ export function parseBridge(bytes) {
   // para los ids del snapshot). Sin bloque -> null: la vista lo dirá, no lo finge.
   const pawnCatalogo = parsePawnCatalogo(db.pawnCatalogo)
   // Precios por casa (addon 1.4.0). Un bloque corrupto no tumba el diario.
-  let casas = null
-  try { casas = parseCasas(db.casas) } catch { casas = null }
-  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo, casas }
+  let casas = null, casasErro = null
+  try { casas = parseCasas(db.casas) } catch (e) { casas = null; casasErro = String(e?.message || e).slice(0, 120) }
+  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo, casas, casasErro }
 }
 
 // bridgeToSnapshot(journal) -> snapshot crudo schemaVersion 1 (mismo formato

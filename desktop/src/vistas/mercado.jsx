@@ -1263,7 +1263,7 @@ export function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farm
 
         {puente ? (
           <TarjetaCasas ctx={ctx} puente={puente} lang={lang} comparacion={comparacionCasas} comision={casas.comision}
-            setComision={casas.setComision} store={casas.store} error={casas.error}
+            setComision={casas.setComision} store={casas.store} error={casas.error} aviso={casas.aviso}
             onElegir={(key) => { if (items.some((i) => i.sourceKey === key)) setDetalleKey(key) }} />
         ) : null}
 

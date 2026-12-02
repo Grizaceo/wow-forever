@@ -1,7 +1,7 @@
 {
   "artifact": "desktop/plugin.js",
-  "sha256": "1138a6d0689a1d0a33accf4e80e48c7df282bd2c13cd96df7b7fa4d816c9b9a7",
-  "bytes": 10544311,
+  "sha256": "7b4056342bb00cf6567992844f72fe91e954c7b621ad481c6ca22546fe9de31c",
+  "bytes": 10546367,
   "built_with": {
     "esbuild": "0.28.2"
   },

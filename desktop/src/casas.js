@@ -26,6 +26,8 @@ const isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeIntege
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 const texto = (v, max = 60) => typeof v === 'string' && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v)
 
+const PROHIBIDAS = new Set(['__proto__', 'constructor', 'prototype'])
+
 export function storeVacio() { return { v: 1, grupos: {}, ultima: null } }
 
 // Fila del historial: [día, m, lo, hi, av, n] con días estrictamente crecientes.
@@ -39,7 +41,7 @@ export function validCasasStore(s) {
   let total = 0
   for (const g of gs) {
     const grupo = s.grupos[g]
-    if (!texto(g) || !isObj(grupo) || !isObj(grupo.casas)) return false
+    if (!texto(g) || PROHIBIDAS.has(g) || !isObj(grupo) || !isObj(grupo.casas)) return false
     if (grupo.fj != null && grupo.fj !== 'Horde' && grupo.fj !== 'Alliance') return false
     for (const casa of Object.keys(grupo.casas)) {
       const c = grupo.casas[casa]
@@ -75,7 +77,8 @@ export function fusionarCasas(store, casasAddon, { hoy = null, dias = DIAS_HISTO
   if (!casasAddon || !Array.isArray(casasAddon.dias)) return { store: out, cambios: 0 }
   let cambios = 0
   for (const slot of casasAddon.dias) {
-    let g = out.grupos[slot.grupo]
+    if (!texto(slot.grupo) || PROHIBIDAS.has(slot.grupo)) continue
+    let g = Object.hasOwn(out.grupos, slot.grupo) ? out.grupos[slot.grupo] : null
     if (!g) {
       if (Object.keys(out.grupos).length >= MAX_GRUPOS) continue
       g = out.grupos[slot.grupo] = { fj: null, at: 0, casas: {} }
@@ -166,7 +169,9 @@ const neto = (precio, bps) => Math.floor(precio * (10000 - bps) / 10000)
 // Veredicto de un ítem. faccion/neutral: resumenCasa o null.
 export function veredicto(faccion, neutral, comision, { completosNeutral = [], completosFaccion = [], hoy, ventana = VENTANA_DIAS } = {}) {
   const cm = normalizarComision(comision)
-  const escaneoReciente = ds => ds.some(d => d > hoy - ventana && d <= hoy)
+  // «Nadie lo vende» exige un escaneo completo de la otra casa dentro de la ventana
+  // y no anterior a la última vez que el ítem se vio en esta (con un día de margen).
+  const escaneoTras = (ds, desde) => ds.some(d => d > hoy - ventana && d <= hoy && d >= desde - 1)
   if (faccion && neutral) {
     const netoF = neto(faccion.mediana, cm.faccionBps)
     const netoN = neto(neutral.mediana, cm.neutralBps)
@@ -178,10 +183,10 @@ export function veredicto(faccion, neutral, comision, { completosNeutral = [], c
     return { tipo, firme, netoF, netoN, ventaja, empateNeutral, comision: cm }
   }
   if (faccion) {
-    return { tipo: escaneoReciente(completosNeutral) ? 'sin-ofertas-neutral' : 'falta-neutral', firme: false, netoF: neto(faccion.mediana, cm.faccionBps), netoN: null, ventaja: null, empateNeutral: null, comision: cm }
+    return { tipo: escaneoTras(completosNeutral, faccion.ultimoDia) ? 'sin-ofertas-neutral' : 'falta-neutral', firme: false, netoF: neto(faccion.mediana, cm.faccionBps), netoN: null, ventaja: null, empateNeutral: null, comision: cm }
   }
   if (neutral) {
-    return { tipo: escaneoReciente(completosFaccion) ? 'sin-ofertas-faccion' : 'falta-faccion', firme: false, netoF: null, netoN: neto(neutral.mediana, cm.neutralBps), ventaja: null, empateNeutral: null, comision: cm }
+    return { tipo: escaneoTras(completosFaccion, neutral.ultimoDia) ? 'sin-ofertas-faccion' : 'falta-faccion', firme: false, netoF: null, netoN: neto(neutral.mediana, cm.neutralBps), ventaja: null, empateNeutral: null, comision: cm }
   }
   return { tipo: 'sin-datos', firme: false, netoF: null, netoN: null, ventaja: null, empateNeutral: null, comision: cm }
 }
@@ -201,7 +206,11 @@ export function compararCasas(store, { grupo = null, hoy, ventana = VENTANA_DIAS
   const g0 = grupo || grupoPorDefecto(store)
   const g = validCasasStore(store) && g0 ? store.grupos[g0] : null
   if (!g) return { grupo: g0, faccion: null, filas: [], resumen: { ambas: 0, neutral: 0, faccion: 0, parecido: 0 } }
-  const fj = g.fj
+  // Facción del personaje: la anotada; si no llegó (valor secreto), la de la última
+  // casa abierta en este grupo; si no, la única casa de facción con datos.
+  let fj = g.fj
+  if (!fj && store.ultima?.grupo === g0 && store.ultima.fj) fj = store.ultima.fj
+  if (!fj) { const fs = ['Horde', 'Alliance'].filter(c => g.casas[c]); if (fs.length === 1) fj = fs[0] }
   const cf = fj ? g.casas[fj] : null
   const cn = g.casas.Neutral || null
   const claves = new Set([...Object.keys(cf?.items || {}), ...Object.keys(cn?.items || {})])

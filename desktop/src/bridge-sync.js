@@ -108,7 +108,7 @@ export async function leerBridge(ctx, { pick = false, silent = false } = {}) {
 }
 
 export function createBridgeSync(ctx, marketSync) {
-  let state = { status: 'idle', enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null }
+  let state = { status: 'idle', enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null, casasAviso: null }
   let stopped = false, busy = false, lastDigest = null
   // Precios por casa (addon 1.4.0): historial durable propio, fuera del almacén
   // de mercado (que mezcla casas, como Auctionator).
@@ -120,7 +120,10 @@ export function createBridgeSync(ctx, marketSync) {
     } catch { return false }
   }
   const syncCasas = async journal => {
+    // Un bloque rechazado no es lo mismo que un addon viejo (sin bloque): se avisa.
+    if (journal.casasErro) { publish({ casasError: `El bloque de casas del addon no se pudo leer (${journal.casasErro}); el resto del diario sí.` }); return }
     if (!journal.casas) return
+    publish({ casasAviso: journal.casas.descartados > 0 ? journal.casas.descartados : null })
     try {
       const previo = await casasStore.read()
       const { store, cambios } = fusionarCasas(previo, journal.casas, { hoy: diaDe() })

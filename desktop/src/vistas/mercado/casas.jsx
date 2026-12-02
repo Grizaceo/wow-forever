@@ -24,6 +24,14 @@ export function nombreCasa(casa, lang) {
   return cp(lang, 'sin identificar', 'unidentified')
 }
 
+// «la casa de la Horda» / «la casa de tu facción» cuando la facción no llegó.
+export function casaDeFaccion(faccion, lang, mayuscula = false) {
+  const t = faccion === 'Horde' || faccion === 'Alliance'
+    ? cp(lang, `la casa de la ${nombreCasa(faccion, lang)}`, `the ${nombreCasa(faccion, lang)} house`)
+    : cp(lang, 'la casa de tu facción', 'your faction’s house')
+  return mayuscula ? t[0].toUpperCase() + t.slice(1) : t
+}
+
 const METODO = {
   'id+faccion': ['por el subastador y su facción', 'by the auctioneer and its faction'],
   id: ['por el subastador', 'by the auctioneer'],
@@ -33,15 +41,15 @@ const METODO = {
 }
 
 export function textoVeredicto(v, faccion, lang) {
-  const f = nombreCasa(faccion, lang)
+  const f = casaDeFaccion(faccion, lang)
   switch (v?.tipo) {
     case 'neutral': return cp(lang, 'Vende en la neutral', 'Sell at the neutral house')
-    case 'faccion': return cp(lang, `Vende en la casa de la ${f}`, `Sell at the ${f} house`)
+    case 'faccion': return cp(lang, `Vende en ${f}`, `Sell at ${f}`)
     case 'parecido': return cp(lang, 'Da casi igual', 'About the same')
     case 'falta-neutral': return cp(lang, 'Falta mirar la neutral', 'Check the neutral house')
-    case 'falta-faccion': return cp(lang, `Falta mirar la casa de la ${f}`, `Check the ${f} house`)
+    case 'falta-faccion': return cp(lang, `Falta mirar ${f}`, `Check ${f}`)
     case 'sin-ofertas-neutral': return cp(lang, 'Nadie lo vende en la neutral', 'Nobody lists it at the neutral house')
-    case 'sin-ofertas-faccion': return cp(lang, `Nadie lo vende en la casa de la ${f}`, `Nobody lists it at the ${f} house`)
+    case 'sin-ofertas-faccion': return cp(lang, `Nadie lo vende en ${f}`, `Nobody lists it at ${f}`)
     default: return cp(lang, 'Sin datos', 'No data')
   }
 }
@@ -55,7 +63,7 @@ export function useCasas(ctx, puente) {
   useEffect(() => (puente?.subscribe ? puente.subscribe(setSt) : undefined), [puente])
   const [comision, setComision] = useState(null)
   useEffect(() => { let vivo = true; void leerComision(ctx).then(c => { if (vivo) setComision(c) }); return () => { vivo = false } }, [ctx])
-  return { store: st.casas || null, error: st.casasError || null, comision, setComision }
+  return { store: st.casas || null, error: st.casasError || null, aviso: st.casasAviso || null, comision, setComision }
 }
 
 function Precio({ lado }) {
@@ -65,6 +73,8 @@ function Precio({ lado }) {
 
 // Bloque para el detalle de un ítem.
 export function DondeVender({ comparacion, sourceKey, lang }) {
+  // Equipo con variantes (claves «g:…») y mascotas: el addon no los compara por casa.
+  if (!/^[1-9]\d*$/.test(String(sourceKey ?? ''))) return null
   const fila = comparacion?.filas?.find(f => f.sourceKey === String(sourceKey)) || null
   if (!comparacion?.faccion && !fila) return null
   const fac = comparacion?.faccion
@@ -72,8 +82,8 @@ export function DondeVender({ comparacion, sourceKey, lang }) {
     <Tarjeta data-testid="donde-vender" titulo={cp(lang, '¿Dónde vender este ítem?', 'Where to sell this item?')}>
       {!fila ? (
         <p style={S.sub}>{cp(lang,
-          `El addon no lo vio en ninguna casa en los últimos ${VENTANA_DIAS} días. Búscalo en la casa de tu facción y en una neutral (Bahía del Botín, Gadgetzan o Vista Eterna).`,
-          `The addon has not seen it at any house in the last ${VENTANA_DIAS} days. Search it at your faction house and at a neutral one (Booty Bay, Gadgetzan or Everlook).`)}</p>
+          `El addon no lo vio en ninguna casa en los últimos ${VENTANA_DIAS} días. Si es de comercio o consumible, búscalo en la casa de tu facción y en una neutral (Bahía del Botín, Gadgetzan o Vista Eterna). Las armas, armaduras y mascotas no se comparan por casa.`,
+          `The addon has not seen it at any house in the last ${VENTANA_DIAS} days. If it is a trade good or consumable, search it at your faction house and at a neutral one (Booty Bay, Gadgetzan or Everlook). Weapons, armor and pets are not compared by house.`)}</p>
       ) : (
         <>
           <p data-testid="donde-vender-veredicto" style={{ margin: 0, fontWeight: 600, color: colorVeredicto(fila.veredicto.tipo) }}>
@@ -93,7 +103,7 @@ export function DondeVender({ comparacion, sourceKey, lang }) {
             <tbody>
               {[[fac, fila.faccion, fila.veredicto.netoF], ['Neutral', fila.neutral, fila.veredicto.netoN]].map(([casa, lado, neto]) => (
                 <tr key={casa || 'faccion'}>
-                  <td style={S.td}>{nombreCasa(casa, lang)}</td>
+                  <td style={S.td}>{casa === 'Neutral' ? nombreCasa(casa, lang) : casaDeFaccion(casa, lang, true)}</td>
                   <td style={S.td}><Precio lado={lado} />{lado && lado.ultimo !== lado.mediana ? <span style={S.sub}> ({cp(lang, 'último', 'last')} <Dinero cobre={lado.ultimo} />)</span> : null}</td>
                   <td style={S.td}>{neto != null ? <Dinero cobre={neto} /> : '—'}</td>
                   <td style={S.td}>{lado ? lado.oferta : '—'}</td>
@@ -130,7 +140,7 @@ function NotaComision({ comision, lang }) {
   )
 }
 
-export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, store, error, onElegir }) {
+export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, store, error, aviso, onElegir }) {
   const [filtro, setFiltro] = useState('ambas')
   const [borrador, setBorrador] = useState(null)
   const c = comision || { ...COMISION_SUPUESTA, supuesta: true }
@@ -140,9 +150,13 @@ export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComi
     return filtro === 'ambas' ? todas.filter(f => f.faccion && f.neutral) : todas
   }, [comparacion, filtro])
   const ultima = store?.ultima
+  // Un campo vacío no es 0 %: Number('') daría 0 y guardaría una comisión nula.
+  const aBps = s => (String(s).trim() === '' || !Number.isFinite(Number(s)) ? NaN : Math.round(Number(s) * 100))
+  const bpsF = aBps(val.f), bpsN = aBps(val.n)
+  const valido = [bpsF, bpsN].every(b => Number.isSafeInteger(b) && b >= 0 && b <= 9900)
   const guardar = async () => {
-    const f = Math.round(Number(val.f) * 100), n = Math.round(Number(val.n) * 100)
-    if (!Number.isSafeInteger(f) || !Number.isSafeInteger(n) || f < 0 || n < 0 || f > 9900 || n > 9900) return
+    const f = bpsF, n = bpsN
+    if (!valido) return
     try {
       setComision(await guardarComision(ctx, { faccionBps: f, neutralBps: n }))
       setBorrador(null)
@@ -160,6 +174,9 @@ export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComi
           'Auctionator mixes the neutral house with your faction’s. The WoWForeverBridge addon (1.4.0 or newer) recognizes the house you open and records what it shows separately: searches, summary scan and full scan. Scan or search at both houses to compare.')}
       </p>
       {error ? <p data-testid="casas-error" style={S.aviso}>{error}</p> : null}
+      {aviso ? <p data-testid="casas-aviso" style={S.sub}>{cp(lang,
+        `${aviso} registro(s) por casa del addon venían dañados y se omitieron; el resto se leyó.`,
+        `${aviso} per-house record(s) from the addon were damaged and skipped; the rest was read.`)}</p> : null}
       <p data-testid="casas-ultima" style={S.sub}>
         {ultima
           ? cp(lang,
@@ -178,7 +195,7 @@ export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComi
         <input data-testid="casas-comision-neutral" aria-label="casas-comision-neutral" type="number" min="0" max="99" step="0.5"
           value={val.n} style={{ width: 64 }} onChange={e => setBorrador({ ...val, n: e.target.value })} />
         <span style={S.etiqueta}>%</span>
-        <Button data-testid="casas-comision-guardar" variant="outline" size="xs" disabled={!borrador} onClick={guardar}>{cp(lang, 'Aplicar', 'Apply')}</Button>
+        <Button data-testid="casas-comision-guardar" variant="outline" size="xs" disabled={!borrador || !valido} onClick={guardar}>{cp(lang, 'Aplicar', 'Apply')}</Button>
         <Button variant="ghost" size="xs" onClick={restaurar}>{cp(lang, 'Volver a 5 % / 15 %', 'Reset to 5% / 15%')}</Button>
       </div>
 
@@ -197,7 +214,7 @@ export function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComi
             <table style={S.tabla} data-testid="casas-tabla">
               <thead><tr>
                 <th style={S.th}>{cp(lang, 'Ítem', 'Item')}</th>
-                <th style={S.th}>{cp(lang, `Casa de la ${nombreCasa(comparacion?.faccion, lang)}`, `${nombreCasa(comparacion?.faccion, lang)} house`)}</th>
+                <th style={S.th}>{casaDeFaccion(comparacion?.faccion, lang, true)}</th>
                 <th style={S.th}>{cp(lang, 'Neutral', 'Neutral')}</th>
                 <th style={S.th}>{cp(lang, 'Neto facción / neutral', 'Net faction / neutral')}</th>
                 <th style={S.th}>{cp(lang, 'Conviene', 'Best')}</th>

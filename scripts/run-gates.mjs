@@ -40,9 +40,9 @@ function expected(name, fallback) {
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 ? n : fallback;
 }
-const EXPECT_NODE = expected('NODE', 466);
+const EXPECT_NODE = expected('NODE', 469);
 const EXPECT_PY = expected('PY', 153);
-const EXPECT_LUA = expected('LUA', 278);
+const EXPECT_LUA = expected('LUA', 280);
 const EXPECT_LUA_FARM = expected('LUA_FARM', 258);
 // Tests unitarios del motor en standalone/tests/*.cjs (node:test). Los «real
 // fixture» son stat-only por defecto; WOW_FOREVER_REAL_FIXTURE=1 los hace leer
@@ -54,7 +54,7 @@ const BROWSER = [
   ['tsm', 54], ['tsm-valoracion', 108], ['vista-mercado', 59], ['vista-davi', 50], ['vista-guia', 28],
   ['vista-profesiones', 41], ['vista-ruta-dungeons', 31], ['bridge', 19],
   ['vista-personaje-simc', 11], ['vista-pawn', 15], ['vista-subasta-pawn', 28],
-  ['farm-routing', 11], ['farm-sesiones', 13], ['casas', 13], ['tab-performance', 14],
+  ['farm-routing', 11], ['farm-sesiones', 13], ['casas', 14], ['tab-performance', 14],
 ];
 const EXPECT_BROWSER_TOTAL = BROWSER.reduce((n, [, c]) => n + c, 0);
 

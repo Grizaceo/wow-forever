@@ -84517,6 +84517,7 @@ var MAX_GRUPOS = 20;
 var isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 var texto3 = (v, max = 60) => typeof v === "string" && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+var PROHIBIDAS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function storeVacio() {
   return { v: 1, grupos: {}, ultima: null };
 }
@@ -84530,7 +84531,7 @@ function validCasasStore(s) {
   let total = 0;
   for (const g of gs) {
     const grupo = s.grupos[g];
-    if (!texto3(g) || !isObj(grupo) || !isObj(grupo.casas)) return false;
+    if (!texto3(g) || PROHIBIDAS.has(g) || !isObj(grupo) || !isObj(grupo.casas)) return false;
     if (grupo.fj != null && grupo.fj !== "Horde" && grupo.fj !== "Alliance") return false;
     for (const casa of Object.keys(grupo.casas)) {
       const c = grupo.casas[casa];
@@ -84562,7 +84563,8 @@ function fusionarCasas(store, casasAddon, { hoy: hoy2 = null, dias = DIAS_HISTOR
   if (!casasAddon || !Array.isArray(casasAddon.dias)) return { store: out, cambios: 0 };
   let cambios = 0;
   for (const slot of casasAddon.dias) {
-    let g = out.grupos[slot.grupo];
+    if (!texto3(slot.grupo) || PROHIBIDAS.has(slot.grupo)) continue;
+    let g = Object.hasOwn(out.grupos, slot.grupo) ? out.grupos[slot.grupo] : null;
     if (!g) {
       if (Object.keys(out.grupos).length >= MAX_GRUPOS) continue;
       g = out.grupos[slot.grupo] = { fj: null, at: 0, casas: {} };
@@ -84654,7 +84656,7 @@ function normalizarComision(c) {
 var neto = (precio, bps) => Math.floor(precio * (1e4 - bps) / 1e4);
 function veredicto(faccion, neutral, comision, { completosNeutral = [], completosFaccion = [], hoy: hoy2, ventana = VENTANA_DIAS } = {}) {
   const cm = normalizarComision(comision);
-  const escaneoReciente = (ds) => ds.some((d) => d > hoy2 - ventana && d <= hoy2);
+  const escaneoTras = (ds, desde) => ds.some((d) => d > hoy2 - ventana && d <= hoy2 && d >= desde - 1);
   if (faccion && neutral) {
     const netoF = neto(faccion.mediana, cm.faccionBps);
     const netoN = neto(neutral.mediana, cm.neutralBps);
@@ -84665,11 +84667,11 @@ function veredicto(faccion, neutral, comision, { completosNeutral = [], completo
     return { tipo, firme, netoF, netoN, ventaja, empateNeutral, comision: cm };
   }
   if (faccion) {
-    return { tipo: escaneoReciente(completosNeutral) ? "sin-ofertas-neutral" : "falta-neutral", firme: false, netoF: neto(faccion.mediana, cm.faccionBps), netoN: null, ventaja: null, empateNeutral: null,
+    return { tipo: escaneoTras(completosNeutral, faccion.ultimoDia) ? "sin-ofertas-neutral" : "falta-neutral", firme: false, netoF: neto(faccion.mediana, cm.faccionBps), netoN: null, ventaja: null, empateNeutral: null,
     comision: cm };
   }
   if (neutral) {
-    return { tipo: escaneoReciente(completosFaccion) ? "sin-ofertas-faccion" : "falta-faccion", firme: false, netoF: null, netoN: neto(neutral.mediana, cm.neutralBps), ventaja: null, empateNeutral: null,
+    return { tipo: escaneoTras(completosFaccion, neutral.ultimoDia) ? "sin-ofertas-faccion" : "falta-faccion", firme: false, netoF: null, netoN: neto(neutral.mediana, cm.neutralBps), ventaja: null, empateNeutral: null,
     comision: cm };
   }
   return { tipo: "sin-datos", firme: false, netoF: null, netoN: null, ventaja: null, empateNeutral: null, comision: cm };
@@ -84689,7 +84691,12 @@ function compararCasas(store, { grupo = null, hoy: hoy2, ventana = VENTANA_DIAS,
   const g0 = grupo || grupoPorDefecto(store);
   const g = validCasasStore(store) && g0 ? store.grupos[g0] : null;
   if (!g) return { grupo: g0, faccion: null, filas: [], resumen: { ambas: 0, neutral: 0, faccion: 0, parecido: 0 } };
-  const fj = g.fj;
+  let fj = g.fj;
+  if (!fj && store.ultima?.grupo === g0 && store.ultima.fj) fj = store.ultima.fj;
+  if (!fj) {
+    const fs = ["Horde", "Alliance"].filter((c) => g.casas[c]);
+    if (fs.length === 1) fj = fs[0];
+  }
   const cf = fj ? g.casas[fj] : null;
   const cn = g.casas.Neutral || null;
   const claves = /* @__PURE__ */ new Set([...Object.keys(cf?.items || {}), ...Object.keys(cn?.items || {})]);
@@ -84837,6 +84844,11 @@ function nombreCasa(casa, lang) {
   if (casa === "Alliance") return cp4(lang, "Alianza", "Alliance");
   return cp4(lang, "sin identificar", "unidentified");
 }
+function casaDeFaccion(faccion, lang, mayuscula = false) {
+  const t2 = faccion === "Horde" || faccion === "Alliance" ? cp4(lang, `la casa de la ${nombreCasa(faccion, lang)}`, `the ${nombreCasa(faccion, lang)} house`) : cp4(lang, "la casa de tu facción", "yo\
+ur faction’s house");
+  return mayuscula ? t2[0].toUpperCase() + t2.slice(1) : t2;
+}
 var METODO = {
   "id+faccion": ["por el subastador y su facción", "by the auctioneer and its faction"],
   id: ["por el subastador", "by the auctioneer"],
@@ -84845,22 +84857,22 @@ var METODO = {
   "sin-subastador": ["sin subastador a la vista", "no auctioneer in view"]
 };
 function textoVeredicto(v, faccion, lang) {
-  const f = nombreCasa(faccion, lang);
+  const f = casaDeFaccion(faccion, lang);
   switch (v?.tipo) {
     case "neutral":
       return cp4(lang, "Vende en la neutral", "Sell at the neutral house");
     case "faccion":
-      return cp4(lang, `Vende en la casa de la ${f}`, `Sell at the ${f} house`);
+      return cp4(lang, `Vende en ${f}`, `Sell at ${f}`);
     case "parecido":
       return cp4(lang, "Da casi igual", "About the same");
     case "falta-neutral":
       return cp4(lang, "Falta mirar la neutral", "Check the neutral house");
     case "falta-faccion":
-      return cp4(lang, `Falta mirar la casa de la ${f}`, `Check the ${f} house`);
+      return cp4(lang, `Falta mirar ${f}`, `Check ${f}`);
     case "sin-ofertas-neutral":
       return cp4(lang, "Nadie lo vende en la neutral", "Nobody lists it at the neutral house");
     case "sin-ofertas-faccion":
-      return cp4(lang, `Nadie lo vende en la casa de la ${f}`, `Nobody lists it at the ${f} house`);
+      return cp4(lang, `Nadie lo vende en ${f}`, `Nobody lists it at ${f}`);
     default:
       return cp4(lang, "Sin datos", "No data");
   }
@@ -84880,21 +84892,24 @@ function useCasas(ctx, puente) {
       vivo = false;
     };
   }, [ctx]);
-  return { store: st.casas || null, error: st.casasError || null, comision, setComision };
+  return { store: st.casas || null, error: st.casasError || null, aviso: st.casasAviso || null, comision, setComision };
 }
 function Precio({ lado }) {
   if (!lado) return /* @__PURE__ */ jsx22("span", { style: S.sub, children: "—" });
   return /* @__PURE__ */ jsx22(Dinero, { cobre: lado.mediana });
 }
 function DondeVender({ comparacion, sourceKey, lang }) {
+  if (!/^[1-9]\d*$/.test(String(sourceKey ?? ""))) return null;
   const fila = comparacion?.filas?.find((f) => f.sourceKey === String(sourceKey)) || null;
   if (!comparacion?.faccion && !fila) return null;
   const fac = comparacion?.faccion;
   return /* @__PURE__ */ jsx22(Tarjeta, { "data-testid": "donde-vender", titulo: cp4(lang, "¿Dónde vender este ítem?", "Where to sell this item?"), children: !fila ? /* @__PURE__ */ jsx22("p", { style: S.
   sub, children: cp4(
     lang,
-    `El addon no lo vio en ninguna casa en los últimos ${VENTANA_DIAS} días. Búscalo en la casa de tu facción y en una neutral (Bahía del Botín, Gadgetzan o Vista Eterna).`,
-    `The addon has not seen it at any house in the last ${VENTANA_DIAS} days. Search it at your faction house and at a neutral one (Booty Bay, Gadgetzan or Everlook).`
+    `El addon no lo vio en ninguna casa en los últimos ${VENTANA_DIAS} días. Si es de comercio o consumible, búscalo en la casa de tu facción y en una neutral (Bahía del Botín, Gadgetzan o Vista Eter\
+na). Las armas, armaduras y mascotas no se comparan por casa.`,
+    `The addon has not seen it at any house in the last ${VENTANA_DIAS} days. If it is a trade good or consumable, search it at your faction house and at a neutral one (Booty Bay, Gadgetzan or Everloo\
+k). Weapons, armor and pets are not compared by house.`
   ) }) : /* @__PURE__ */ jsxs22(Fragment18, { children: [
     /* @__PURE__ */ jsxs22("p", { "data-testid": "donde-vender-veredicto", style: { margin: 0, fontWeight: 600, color: colorVeredicto(fila.veredicto.tipo) }, children: [
       textoVeredicto(fila.veredicto, fac, lang),
@@ -84911,7 +84926,7 @@ function DondeVender({ comparacion, sourceKey, lang }) {
       ] }) }),
       /* @__PURE__ */ jsx22("tbody", { children: [[fac, fila.faccion, fila.veredicto.netoF], ["Neutral", fila.neutral, fila.veredicto.netoN]].map(([casa, lado, neto2]) => /* @__PURE__ */ jsxs22("tr", {
       children: [
-        /* @__PURE__ */ jsx22("td", { style: S.td, children: nombreCasa(casa, lang) }),
+        /* @__PURE__ */ jsx22("td", { style: S.td, children: casa === "Neutral" ? nombreCasa(casa, lang) : casaDeFaccion(casa, lang, true) }),
         /* @__PURE__ */ jsxs22("td", { style: S.td, children: [
           /* @__PURE__ */ jsx22(Precio, { lado }),
           lado && lado.ultimo !== lado.mediana ? /* @__PURE__ */ jsxs22("span", { style: S.sub, children: [
@@ -84951,7 +84966,7 @@ function NotaComision({ comision, lang }) {
     cp4(lang, " Un precio publicado no garantiza la venta.", " A listed price does not guarantee a sale.")
   ] });
 }
-function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, store, error, onElegir }) {
+function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, store, error, aviso, onElegir }) {
   const [filtro, setFiltro] = useState15("ambas");
   const [borrador, setBorrador] = useState15(null);
   const c = comision || { ...COMISION_SUPUESTA, supuesta: true };
@@ -84961,9 +84976,12 @@ function TarjetaCasas({ ctx, puente, lang, comparacion, comision, setComision, s
     return filtro === "ambas" ? todas.filter((f) => f.faccion && f.neutral) : todas;
   }, [comparacion, filtro]);
   const ultima = store?.ultima;
+  const aBps = (s) => String(s).trim() === "" || !Number.isFinite(Number(s)) ? NaN : Math.round(Number(s) * 100);
+  const bpsF = aBps(val.f), bpsN = aBps(val.n);
+  const valido = [bpsF, bpsN].every((b) => Number.isSafeInteger(b) && b >= 0 && b <= 9900);
   const guardar = async () => {
-    const f = Math.round(Number(val.f) * 100), n = Math.round(Number(val.n) * 100);
-    if (!Number.isSafeInteger(f) || !Number.isSafeInteger(n) || f < 0 || n < 0 || f > 9900 || n > 9900) return;
+    const f = bpsF, n = bpsN;
+    if (!valido) return;
     try {
       setComision(await guardarComision(ctx, { faccionBps: f, neutralBps: n }));
       setBorrador(null);
@@ -84989,6 +85007,11 @@ caneo completo. Escanea o busca en las dos casas para comparar.",
 nd full scan. Scan or search at both houses to compare."
     ) }),
     error ? /* @__PURE__ */ jsx22("p", { "data-testid": "casas-error", style: S.aviso, children: error }) : null,
+    aviso ? /* @__PURE__ */ jsx22("p", { "data-testid": "casas-aviso", style: S.sub, children: cp4(
+      lang,
+      `${aviso} registro(s) por casa del addon venían dañados y se omitieron; el resto se leyó.`,
+      `${aviso} per-house record(s) from the addon were damaged and skipped; the rest was read.`
+    ) }) : null,
     /* @__PURE__ */ jsx22("p", { "data-testid": "casas-ultima", style: S.sub, children: ultima ? cp4(
       lang,
       `Última casa abierta: ${nombreCasa(ultima.casa, lang)} (${(METODO[ultima.metodo] || [ultima.metodo || "?"])[0]}${ultima.npc ? `, subastador ${ultima.npc}` : ""}).`,
@@ -85034,7 +85057,7 @@ nd full scan. Scan or search at both houses to compare."
         }
       ),
       /* @__PURE__ */ jsx22("span", { style: S.etiqueta, children: "%" }),
-      /* @__PURE__ */ jsx22(Button10, { "data-testid": "casas-comision-guardar", variant: "outline", size: "xs", disabled: !borrador, onClick: guardar, children: cp4(lang, "Aplicar", "Apply") }),
+      /* @__PURE__ */ jsx22(Button10, { "data-testid": "casas-comision-guardar", variant: "outline", size: "xs", disabled: !borrador || !valido, onClick: guardar, children: cp4(lang, "Aplicar", "Apply") }),
       /* @__PURE__ */ jsx22(Button10, { variant: "ghost", size: "xs", onClick: restaurar, children: cp4(lang, "Volver a 5 % / 15 %", "Reset to 5% / 15%") })
     ] }),
     comparacion?.faccion || filas.length ? /* @__PURE__ */ jsxs22(Fragment18, { children: [
@@ -85055,7 +85078,7 @@ nd full scan. Scan or search at both houses to compare."
       /* @__PURE__ */ jsx22("div", { style: { overflowX: "auto" }, children: /* @__PURE__ */ jsxs22("table", { style: S.tabla, "data-testid": "casas-tabla", children: [
         /* @__PURE__ */ jsx22("thead", { children: /* @__PURE__ */ jsxs22("tr", { children: [
           /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Ítem", "Item") }),
-          /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, `Casa de la ${nombreCasa(comparacion?.faccion, lang)}`, `${nombreCasa(comparacion?.faccion, lang)} house`) }),
+          /* @__PURE__ */ jsx22("th", { style: S.th, children: casaDeFaccion(comparacion?.faccion, lang, true) }),
           /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Neutral", "Neutral") }),
           /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Neto facción / neutral", "Net faction / neutral") }),
           /* @__PURE__ */ jsx22("th", { style: S.th, children: cp4(lang, "Conviene", "Best") })
@@ -86823,6 +86846,7 @@ e") })
         setComision: casas.setComision,
         store: casas.store,
         error: casas.error,
+        aviso: casas.aviso,
         onElegir: (key) => {
           if (items.some((i) => i.sourceKey === key)) setDetalleKey(key);
         }
@@ -90502,8 +90526,12 @@ var CASA_RE = /^(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,16}),(\d{1,6})$/;
 var MAX_CASAS_DIAS = 62;
 var MAX_SLOTS_DIA = 12;
 var MAX_CASAS_OBS = 25e4;
+var CLAVES_PROHIBIDAS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function textoCorto(v, max = 60) {
   return typeof v === "string" && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+}
+function grupoValido(g) {
+  return textoCorto(g) && !CLAVES_PROHIBIDAS.has(g);
 }
 function parseCasas(c) {
   if (c == null) return null;
@@ -90511,34 +90539,41 @@ function parseCasas(c) {
   const diasK = Object.keys(c.dias);
   if (diasK.length > MAX_CASAS_DIAS) fail("too many house days");
   const dias = [];
-  let total = 0;
+  let total = 0, descartados = 0;
   for (const dk of diasK) {
     const day = Number(dk);
-    if (!isInt2(day) || day < 0 || day > DAY_MAX) fail("invalid house day");
     const slots = c.dias[dk];
-    if (!slots || typeof slots !== "object") fail("invalid house day");
-    const sk = Object.keys(slots);
-    if (sk.length > MAX_SLOTS_DIA) fail("too many houses");
-    for (const k of sk) {
+    if (!isInt2(day) || day < 0 || day > DAY_MAX || !slots || typeof slots !== "object") {
+      descartados++;
+      continue;
+    }
+    const delDia = [];
+    for (const k of Object.keys(slots)) {
       const s = slots[k];
-      if (!s || typeof s !== "object" || !textoCorto(s.grupo) || !CASAS2.includes(s.casa) || k !== `${s.grupo}|${s.casa}`) fail("invalid house slot");
-      if (!isInt2(s.at) || s.at <= 0) fail("invalid house timestamp");
-      if (s.fj != null && s.fj !== "Horde" && s.fj !== "Alliance") fail("invalid house faction");
-      if (!s.items || typeof s.items !== "object") fail("invalid house items");
+      const valido = s && typeof s === "object" && grupoValido(s.grupo) && CASAS2.includes(s.casa) && k === `${s.grupo}|${s.casa}` && isInt2(s.at) && s.at > 0 && (s.fj == null || s.fj === "Horde" || s.
+      fj === "Alliance") && s.items && typeof s.items === "object";
+      if (!valido) {
+        descartados++;
+        continue;
+      }
       const keys = Object.keys(s.items);
       total += keys.length;
       if (total > MAX_CASAS_OBS) fail("too many house observations");
       const items = /* @__PURE__ */ Object.create(null);
       for (const key of keys) {
-        if (!/^[1-9]\d{0,8}$/.test(key)) fail("invalid house item key");
-        const m = typeof s.items[key] === "string" ? CASA_RE.exec(s.items[key]) : null;
-        if (!m) fail("invalid house item");
-        const o = { m: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]), av: Number(m[4]), n: Number(m[5]) };
-        if (o.m <= 0 || o.lo <= 0 || o.lo > o.hi || o.n < 1 || ![o.m, o.lo, o.hi, o.av].every(Number.isSafeInteger)) fail("invalid house item");
+        const m = /^[1-9]\d{0,8}$/.test(key) && typeof s.items[key] === "string" ? CASA_RE.exec(s.items[key]) : null;
+        const o = m && { m: Number(m[1]), lo: Number(m[2]), hi: Number(m[3]), av: Number(m[4]), n: Number(m[5]) };
+        if (!o || o.m <= 0 || o.lo <= 0 || o.lo > o.hi || o.n < 1 || ![o.m, o.lo, o.hi, o.av].every(Number.isSafeInteger)) {
+          descartados++;
+          continue;
+        }
         items[key] = o;
       }
-      dias.push({ day, grupo: s.grupo, casa: s.casa, fj: s.fj ?? null, at: s.at, completo: s.c === 1, items });
+      delDia.push({ day, grupo: s.grupo, casa: s.casa, fj: s.fj ?? null, at: s.at, completo: s.c === 1, items });
     }
+    delDia.sort((a, b) => b.at - a.at);
+    descartados += Math.max(0, delDia.length - MAX_SLOTS_DIA);
+    dias.push(...delDia.slice(0, MAX_SLOTS_DIA));
   }
   dias.sort((a, b) => a.day - b.day || a.at - b.at);
   let ultima = null;
@@ -90548,12 +90583,12 @@ function parseCasas(c) {
       casa: CASAS2.includes(u.casa) ? u.casa : null,
       metodo: textoCorto(u.metodo, 40) ? u.metodo : null,
       npc: isInt2(u.npc) && u.npc > 0 ? u.npc : null,
-      grupo: textoCorto(u.grupo) ? u.grupo : null,
+      grupo: grupoValido(u.grupo) ? u.grupo : null,
       fj: u.fj === "Horde" || u.fj === "Alliance" ? u.fj : null,
       at: u.at
     };
   }
-  return { dias, ultima };
+  return { dias, ultima, descartados };
 }
 function parseBridge(bytes) {
   if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > BRIDGE_MAX_BYTES) fail("invalid input size");
@@ -90620,13 +90655,14 @@ function parseBridge(bytes) {
     };
   }
   const pawnCatalogo = parsePawnCatalogo(db.pawnCatalogo);
-  let casas = null;
+  let casas = null, casasErro = null;
   try {
     casas = parseCasas(db.casas);
-  } catch {
+  } catch (e) {
     casas = null;
+    casasErro = String(e?.message || e).slice(0, 120);
   }
-  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo, casas };
+  return { version: 1, retentionDays, entries, personagem, personagemErro, pawn, pawnErro, pawnCatalogo, casas, casasErro };
 }
 function bridgeToSnapshot(journal, { now = /* @__PURE__ */ new Date() } = {}) {
   const realms = /* @__PURE__ */ new Map();
@@ -90756,7 +90792,7 @@ la misma carpeta SavedVariables de Auctionator." } : { status: "no-folder" };
   }
 }
 function createBridgeSync(ctx, marketSync) {
-  let state = { status: "idle", enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null };
+  let state = { status: "idle", enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null, casasAviso: null };
   let stopped = false, busy = false, lastDigest = null;
   const casasStore = createCasasStore(ctx);
   const exportarCasas = async (store) => {
@@ -90768,7 +90804,12 @@ function createBridgeSync(ctx, marketSync) {
     }
   };
   const syncCasas = async (journal) => {
+    if (journal.casasErro) {
+      publish({ casasError: `El bloque de casas del addon no se pudo leer (${journal.casasErro}); el resto del diario sí.` });
+      return;
+    }
     if (!journal.casas) return;
+    publish({ casasAviso: journal.casas.descartados > 0 ? journal.casas.descartados : null });
     try {
       const previo = await casasStore.read();
       const { store, cambios } = fusionarCasas(previo, journal.casas, { hoy: diaDe() });
