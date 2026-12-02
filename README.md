@@ -9,6 +9,12 @@ faction, with a skill so your agent answers from the same data.
 
 ## Status
 
+- Version 2.4.1 tells your faction's auction house apart from the neutral ones (Booty Bay,
+  Gadgetzan, Everlook), which Auctionator mixes together. The WoWForeverBridge addon 1.4.0
+  records what each house shows, and the Market tab's «Where to sell?» card compares them
+  after the house cut (5% and 15%, Classic's values, shown as an editable assumption). The
+  addon's daily diary is also much smaller: a real one went from 57 MB to under 4 MB. Not
+  yet verified on the Forever client.
 - Version 2.4.0 adds farming for gold: a session plan scored by the gold you actually keep per
   hour (the full value of each kill, a sell cap per item, real camps), and the companion
   WoWForeverFarm addon to measure your sessions in-game, not yet verified on the Forever
@@ -22,8 +28,8 @@ faction, with a skill so your agent answers from the same data.
   market shows each item's thumbnail, tied to its item id. Version 2.0.0 added the local
   market, professions planner and the agent skill; 1.0.0 covered three classes only (Hunter,
   Warrior and Shaman).
-- Submitted to the Hermes plugin catalog as `wow-forever`; once it is listed,
-  `hermes plugins search wow-forever` finds it. Tested on Linux with Hermes Agent v0.23.0,
+- Listed in the Hermes plugin catalog as `wow-forever`: `hermes plugins search wow-forever`
+  finds it. Tested on Linux with Hermes Agent v0.23.0,
   which is the minimum version.
 - WoW Forever is Blizzard's official game (product `wowf`, client 1.60), not a private
   server. This project is not affiliated with Blizzard.
