@@ -14,6 +14,7 @@ import { sincronizarPersonagem } from './simc.js'
 import { sincronizarPawn, sincronizarCatalogoPawn } from './pawn.js'
 import { sincronizarPawnStats } from './item-stats.js'
 import { safeSyncPath as safePath } from './sync-path.js'
+import { createCasasStore, fusionarCasas, diaDe, contextoAgenteCasas, exportarCasasAgente, leerComision } from './casas.js'
 
 
 async function findBridge(files, folder, read) {
@@ -107,8 +108,35 @@ export async function leerBridge(ctx, { pick = false, silent = false } = {}) {
 }
 
 export function createBridgeSync(ctx, marketSync) {
-  let state = { status: 'idle', enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null }
+  let state = { status: 'idle', enabled: true, message: null, error: null, checkedAt: null, entries: 0, items: 0, lastDay: null, lastCaptureAt: null, casas: null, casasError: null, casasAviso: null }
   let stopped = false, busy = false, lastDigest = null
+  // Precios por casa (addon 1.4.0): historial durable propio, fuera del almacén
+  // de mercado (que mezcla casas, como Auctionator).
+  const casasStore = createCasasStore(ctx)
+  const exportarCasas = async store => {
+    try {
+      if (!store) return false
+      return await exportarCasasAgente(ctx, contextoAgenteCasas(store, { hoy: diaDe(), comision: await leerComision(ctx) }))
+    } catch { return false }
+  }
+  const syncCasas = async journal => {
+    // Un bloque rechazado no es lo mismo que un addon viejo (sin bloque): se avisa.
+    if (journal.casasErro) { publish({ casasError: `El bloque de casas del addon no se pudo leer (${journal.casasErro}); el resto del diario sí.` }); return }
+    if (!journal.casas) return
+    publish({ casasAviso: journal.casas.descartados > 0 ? journal.casas.descartados : null })
+    try {
+      const previo = await casasStore.read()
+      const { store, cambios } = fusionarCasas(previo, journal.casas, { hoy: diaDe() })
+      if (stopped) return
+      if (cambios > 0 || !previo || JSON.stringify(previo.ultima ?? null) !== JSON.stringify(store.ultima ?? null)) {
+        const saved = await casasStore.save(store)
+        publish({ casas: saved, casasError: null })
+        await exportarCasas(saved)
+      }
+    } catch (e) {
+      publish({ casasError: String(e?.message || e).slice(0, 200) })
+    }
+  }
   const listeners = new Set()
   const publish = patch => {
     if (stopped) return
@@ -176,6 +204,7 @@ export function createBridgeSync(ctx, marketSync) {
       publish({ pawnStats: 'error', pawnStatsError: String(e?.message || e).slice(0, 200) })
     }
     await syncCatalogoPawn(hit)
+    await syncCasas(journal)
     if (!journal.entries.length) {
       lastDigest = hash
       const r = { status: 'ok', message: 'El diario del puente está vacío. Haz un escaneo y /reload.', entries: 0, items: 0, lastDay: null, lastCaptureAt: null, error: null }
@@ -221,9 +250,16 @@ export function createBridgeSync(ctx, marketSync) {
     restore: () => exclusive(async () => {
       const value = await ctx.storage.get('bridge-auto')
       if (stopped) return
-      state = { ...state, enabled: value !== false }
+      let casas = state.casas, casasError = state.casasError
+      try { casas = await casasStore.read() } catch (e) { casasError = String(e?.message || e).slice(0, 200) }
+      state = { ...state, enabled: value !== false, casas, casasError }
+      // La ventana de días del agente se mueve con el reloj: se reescribe al abrir.
+      if (casas) void exportarCasas(casas)
       publish({ status: state.enabled ? 'idle' : 'paused' })
     }),
+    // La vista llama esto tras cambiar la comisión supuesta: reescribe el
+    // contexto del agente con la comisión nueva.
+    exportarCasas: () => exportarCasas(state.casas),
     poll,
     read: ({ pick = false } = {}) => exclusive(async () => {
       if (stopped) return { status: 'stopped' }

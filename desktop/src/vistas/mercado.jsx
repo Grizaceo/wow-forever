@@ -25,6 +25,7 @@ import { createFarmSync } from '../farm-sync.js'
 import { perfilJugador, observados, ventasPorDia } from '../farm-sesiones.js'
 import { PreguntarDavi } from './preguntar-davi.jsx'
 import { MisVentas } from './mercado/mis-ventas.jsx'
+import { DondeVender, TarjetaCasas, useCasas, useComparacionCasas } from './mercado/casas.jsx'
 import { VistaSubastaPawn } from './subasta-pawn.jsx'
 import { TarjetaPawn } from './pawn.jsx'
 
@@ -674,6 +675,9 @@ export function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farm
   const abiertaFarm = farmState.abierta || null
   const lecturaFarm = farmState.lectura || null
   const leerFarm = useCallback(() => farmSync.read(), [farmSync])
+  // Precios por casa (facción / neutral) del addon WoWForeverBridge 1.4.0.
+  const casas = useCasas(ctx, puente)
+  const comparacionCasas = useComparacionCasas(casas.store, casas.comision)
   const estiloFarm = useMemo(() => perfilJugador(sesionesFarm, D.dropData, { nivel }), [sesionesFarm, nivel])
   const observadosFarm = useMemo(() => observados(sesionesFarm), [sesionesFarm])
   // Tope por ventas propias: solo las del reino que miras (nunca se suman reinos).
@@ -1257,6 +1261,12 @@ export function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farm
         </div>
         </div>
 
+        {puente ? (
+          <TarjetaCasas ctx={ctx} puente={puente} lang={lang} comparacion={comparacionCasas} comision={casas.comision}
+            setComision={casas.setComision} store={casas.store} error={casas.error} aviso={casas.aviso}
+            onElegir={(key) => { if (items.some((i) => i.sourceKey === key)) setDetalleKey(key) }} />
+        ) : null}
+
         <Tarjeta titulo={cp(lang, 'Procedencia y ámbitos aislados', 'Provenance and isolated scopes')}>
           <p style={S.sub}>
             {cp(lang,
@@ -1313,6 +1323,11 @@ export function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farm
               {cp(lang,
                 'Solo entre fuentes aisladas verificadas. El resultado no promete venta ni ganancia: es un escenario de precios observados.',
                 'Only between verified isolated sources. The result promises no sale or profit: it is a scenario of observed prices.')}
+            </p>
+            <p data-testid="comparacion-ver-casas" style={S.sub}>
+              {cp(lang,
+                'Para comparar tu facción con la neutral con lo que viste en el juego, usa la tarjeta «¿Dónde vender?» (addon WoWForeverBridge 1.4.0). Esta es para fuentes aisladas importadas a mano.',
+                'To compare your faction with the neutral house using what you saw in-game, use the «Where to sell?» card (WoWForeverBridge addon 1.4.0). This one is for isolated sources imported by hand.')}
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               {[['A', scopeA, setScopeA], ['B', scopeB, setScopeB]].map(([lado, valor, setValor]) => (
@@ -1492,6 +1507,9 @@ export function VistaMercado({ ctx, almacen, sincronizador, ventas, puente, farm
           <DetalleItem item={detalle} lang={lang} catalogo={CATALOGO} metrica={detalleMetrica} deal={detalleDeal}
             tsmSnapshot={tsmSnapshot} onCerrar={() => setDetalleKey(null)} />
         )}
+        {detalle && detalle.itemId != null ? (
+          <DondeVender comparacion={comparacionCasas} sourceKey={detalle.sourceKey} lang={lang} />
+        ) : null}
 
         {detalle && snapshotDavi ? (
           <Tarjeta titulo={t(lang, 'davi.boton')}>

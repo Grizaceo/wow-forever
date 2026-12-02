@@ -124,7 +124,7 @@ tres fuentes locales: **Auctionator** (precios anunciados), la **contabilidad TS
   esté abierto, incluso fuera de la pestaña Mercado. No abre selectores en segundo plano.
   Solo importa bytes distintos y válidos, fusionando el histórico local. Borrar precios
   pausa el sondeo para no repoblar lo borrado; se puede reanudar con el conmutador.
-- **Diario del puente WoWForeverBridge**: un addon compañero (v1.3.0) captura cada escaneo de
+- **Diario del puente WoWForeverBridge**: un addon compañero (v1.4.0) captura cada escaneo de
   Auctionator en un diario por día (`WoWForeverBridge.lua`, SavedVariables `WoWForeverBridgeDB`)
   que sobrevive la poda de ~21 días de Auctionator. El plugin lo sondea con el mismo
   seguimiento automático (30 s) desde la misma carpeta concedida; no abre otro selector. Es
@@ -168,6 +168,15 @@ tres fuentes locales: **Auctionator** (precios anunciados), la **contabilidad TS
 - Verificar el puntero `market-v2-pointer` y el conjunto activo: reconstruir el
   manifiesto con `consultar.py` y cotejar `revision`, precios e histórico. Los 30 s
   son el intervalo de sondeo, no una promesa de nueva revisión sin datos nuevos.
+- **¿Vender en su facción o en la neutral?** Las casas neutrales (Bahía del Botín, Gadgetzan,
+  Vista Eterna) tienen ofertas distintas a las de su capital, y Auctionator las mezcla. Desde el
+  addon WoWForeverBridge 1.4.0 el plugin las separa: `consultar.py casas` (lista) o
+  `consultar.py casas <id o nombre>` (un ítem) dan, por casa, el mínimo típico (mediana de 7
+  días), el neto tras la comisión y qué casa conviene, más el precio al que la neutral empata.
+  La comisión es un **supuesto** (5 % facción, 15 % neutral, valores de Classic; el usuario
+  puede editarla en Mercado): dilo al recomendar. «Indicio» = pocos días de datos. Si no hay
+  datos, explícale que busque o escanee el ítem en las dos casas y haga `/reload`; `/wfb casa`
+  le dice en el juego qué casa detectó el addon.
 - Si el usuario te pega números de la página: `m` es el último mínimo unitario observado, en
   cobre (1 oro = 10000), no una venta. Oro por hora, ROI y ofertas son **estimaciones** con
   drops de Classic 1.12 y sin datos de población. El farmeo tiene su propia sección (§7).

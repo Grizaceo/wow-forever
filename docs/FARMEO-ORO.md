@@ -47,8 +47,9 @@ WoWForeverFarm.lua (sesiones) ─► desktop/src/farm-sesiones.js ─► calibra
 
 ### Por qué un addon aparte para las sesiones
 
-`WoWForeverBridge.lua` guarda ~50.000 observaciones por día de mercado y ya supera
-los 8 MiB que el plugin acepta leer (un caso real: 22,8 MB con 7 días). Un addon
+Hasta la 1.3.x, `WoWForeverBridge.lua` guardaba ~50.000 observaciones por día de mercado y superaba
+los 8 MiB que el plugin acepta leer (un caso real: 22,8 MB con 7 días; 57 MB después). La 1.4.0
+lo compacta (formato 2), pero sigue siendo el archivo grande. Un addon
 guarda todos sus SavedVariables en un único archivo, así que las sesiones van en
 **WoWForeverFarm** (`addon/WoWForeverFarm`, SavedVariables `WoWForeverFarmDB`,
 archivo `WoWForeverFarm.lua`): pequeño, se lee en milisegundos y no depende del

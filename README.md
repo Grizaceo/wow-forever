@@ -125,11 +125,19 @@ three weeks.
 replaces the whole snapshot (TSM mutates cumulative rows); these are executed operations, not
 asking prices, and are kept separate from the Auctionator market. See **Market → My sales**.
 
-**WoWForeverBridge diary** — the companion addon (`WoWForeverBridge` v1.0.1, SavedVariables
+**WoWForeverBridge diary** — the companion addon (`WoWForeverBridge` v1.4.0, SavedVariables
 `WoWForeverBridgeDB`) captures every Auctionator scan into a daily journal
 (`WoWForeverBridge.lua`) that survives Auctionator's own ~21-day prune. Retention is
 configurable in-game with `/wfb days N`. The bridge is a transport, not a verified exporter:
 prices it carries are labelled **UNKNOWN** provenance by design.
+
+**Faction vs neutral auction house** — Auctionator stores the neutral houses (Booty Bay,
+Gadgetzan, Everlook) and your faction's house under one key. From v1.4.0 the bridge
+recognizes which house you opened (by the auctioneer's ID and faction) and records what that
+house shows separately. **Market → Where to sell?** compares the two after each house's cut
+(an editable assumption, 5% faction / 15% neutral, Classic's values: the game does not report
+it), and `consultar.py casas` gives the agent the same answer. `/wfb casa` shows the detected
+house in-game; checklist in `addon/WoWForeverBridge/VERIFICAR.md`.
 
 **WoWForeverFarm sessions** — a second companion addon (`addon/WoWForeverFarm`, SavedVariables
 `WoWForeverFarmDB`, its own small `WoWForeverFarm.lua`) counts a farming session in-game:
@@ -188,6 +196,8 @@ button is disabled so it cannot insert twice, and nothing new is written to stor
   your machine. Prices and history use the v2 store (`market-v2-*`, `price-history-v2-*`); the
   pre-migration v1 data is kept in a chunked `pre-v2-backup` (≤3 MiB parts + manifest, under
   the host's 4 MiB per-file cap) so you can roll back. You can delete them from the app.
+  Per-house prices (faction vs neutral) have their own small history (`casas-{a,b}.json`,
+  45 days) and an agent summary (`casas-agente.json`), both in the plugin data folder.
 - **No network**: the page blocks every connection (`connect-src 'none'`). No telemetry.
 - **No processes** and no access to the running game. The page launches nothing.
 - **The skill** registers no tools. It ships a read-only Python script,

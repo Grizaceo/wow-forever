@@ -3,12 +3,25 @@
 -- (__dbversion 8, reino version 2, campos m/h/l/a documentados en el parser
 -- propio market.js del repo). Este addon NO usa código de Auctionator.
 --
--- Diario: WoWForeverBridgeDB = { version=1, retentionDays=14,
+-- Diario: WoWForeverBridgeDB = { version=1, formato=2, retentionDays=14,
 --   entries = { [día] = { day=día, at=unix, realm=nombre,
---     items = { [sourceKey] = { d=díaObservado, m=cobre, hi=..., lo=..., av=... } } } } }
+--     items = { [sourceKey] = "d,m,hi,lo,av" } } },
+--   casas = { v=1, dias = { [día] = { [grupo|casa] = { grupo, casa, fj, at, c,
+--     items = { [itemID] = "m,lo,hi,av,n" } } } }, ultima = {...} } }
 -- Una entrada por día de reloj; los ítems llevan su propio día de observación.
 -- Semántica diaria idéntica a Auctionator: hi=max de mínimos, lo=min, av=max
 -- disponible, m=último mínimo visto. El plugin fusiona el diario en su histórico.
+--
+-- Formato 2 (1.4.0): cada observación es una cadena compacta y el diario solo
+-- guarda claves de ítem simples (ID numérico) observadas hoy o ayer. Las
+-- variantes de equipo ("g:"/"gr:") siguen llegando al plugin desde
+-- Auctionator.lua; copiarlas cada día llevó el archivo a decenas de MB, por
+-- encima de lo que el plugin acepta leer (8 MiB).
+--
+-- `casas` (1.4.0): precios vistos por el propio addon en la casa de subastas
+-- abierta, separados por casa (Horde, Alliance o Neutral). Auctionator guarda
+-- todo en una sola clave por facción del personaje ("PvP Horde"), así que ahí
+-- la casa neutral y la de tu facción quedan mezcladas.
 
 local Logic = {}
 
@@ -65,23 +78,54 @@ function Logic.fingerprint(realm)
   return n .. ':' .. sum
 end
 
+-- Clave de ítem simple: ID numérico decimal (sin variantes "g:"/"gr:").
+function Logic.esClaveSimple(k)
+  if type(k) == 'number' then return k > 0 and k == math.floor(k) end
+  return type(k) == 'string' and #k <= 9 and string.match(k, '^[1-9]%d*$') ~= nil
+end
+
+local function entero(v)
+  return type(v) == 'number' and v == math.floor(v) and v >= 0
+end
+
+-- Observación del diario <-> cadena "d,m,hi,lo,av" (av vacío = desconocido).
+function Logic.encodeObs(o)
+  return o.d .. ',' .. o.m .. ',' .. o.hi .. ',' .. o.lo .. ',' .. (o.av ~= nil and o.av or '')
+end
+
+function Logic.decodeObs(v)
+  if type(v) == 'table' then
+    if entero(v.d) and entero(v.m) and entero(v.hi) and entero(v.lo) and v.m > 0 and v.lo > 0 and v.lo <= v.hi then
+      return { d = v.d, m = v.m, hi = v.hi, lo = v.lo, av = entero(v.av) and v.av or nil }
+    end
+    return nil
+  end
+  if type(v) ~= 'string' then return nil end
+  local d, m, hi, lo, av = string.match(v, '^(%d+),(%d+),(%d+),(%d+),(%d*)$')
+  if not d then return nil end
+  d, m, hi, lo = tonumber(d), tonumber(m), tonumber(hi), tonumber(lo)
+  if m <= 0 or lo <= 0 or lo > hi then return nil end
+  return { d = d, m = m, hi = hi, lo = lo, av = (av ~= '' and tonumber(av) or nil) }
+end
+
 -- Fusiona el estado actual del reino en la entrada del día en curso.
--- Devuelve el nº de ítems añadidos o cambiados.
-function Logic.mergeEntry(entry, realm, ts, realmName)
+-- Solo claves simples y observaciones con d >= minDay (hoy o ayer: el día de
+-- Auctionator se cuenta desde la medianoche local y el del diario desde la
+-- UTC). Devuelve el nº de ítems añadidos o cambiados.
+function Logic.mergeEntry(entry, realm, ts, realmName, minDay)
   local changed = 0
+  local desde = type(minDay) == 'number' and minDay or -1
   entry.at = ts
   entry.realm = realmName
   entry.items = entry.items or {}
   for k, item in pairs(realm) do
-    if k ~= 'version' then
-      local key = nil
-      if type(k) == 'string' then key = k elseif type(k) == 'number' then key = tostring(k) end
-      local obs = nil
-      if key then obs = Logic.latestObs(item) end
-      if obs then
-        local old = entry.items[key]
+    if k ~= 'version' and Logic.esClaveSimple(k) then
+      local key = type(k) == 'number' and tostring(k) or k
+      local obs = Logic.latestObs(item)
+      if obs and obs.d >= desde then
+        local old = Logic.decodeObs(entry.items[key])
         if old == nil or obs.d > old.d then
-          entry.items[key] = obs
+          entry.items[key] = Logic.encodeObs(obs)
           changed = changed + 1
         elseif obs.d == old.d then
           local hi = math.max(old.hi, obs.hi)
@@ -89,7 +133,7 @@ function Logic.mergeEntry(entry, realm, ts, realmName)
           local av = old.av
           if obs.av ~= nil then av = (av == nil) and obs.av or math.max(av, obs.av) end
           if hi ~= old.hi or lo ~= old.lo or av ~= old.av or obs.m ~= old.m then
-            entry.items[key] = { d = obs.d, m = obs.m, hi = hi, lo = lo, av = av }
+            entry.items[key] = Logic.encodeObs({ d = obs.d, m = obs.m, hi = hi, lo = lo, av = av })
             changed = changed + 1
           end
         end
@@ -98,6 +142,223 @@ function Logic.mergeEntry(entry, realm, ts, realmName)
     end
   end
   return changed
+end
+
+-- Migración formato 1 -> 2: el diario viejo copiaba cada día la base entera
+-- de Auctionator (todas las variantes de equipo y observaciones de días
+-- anteriores). Se conservan solo claves simples observadas en el día de la
+-- entrada o el anterior, ya como cadena. Devuelve las observaciones quitadas.
+function Logic.migrar(journal)
+  if journal.formato == 2 then return 0 end
+  local quitadas = 0
+  for day, e in pairs(journal.entries) do
+    local items = {}
+    if type(e) == 'table' and type(e.items) == 'table' and type(day) == 'number' then
+      for k, it in pairs(e.items) do
+        local obs = Logic.esClaveSimple(k) and Logic.decodeObs(it) or nil
+        if obs and obs.d >= day - 1 then
+          items[type(k) == 'number' and tostring(k) or k] = Logic.encodeObs(obs)
+        else
+          quitadas = quitadas + 1
+        end
+      end
+      e.items = items
+    end
+  end
+  journal.formato = 2
+  return quitadas
+end
+
+-- ===== Casas de subasta (facción / neutral) =====
+-- Subastadores de Classic por ID de criatura (CMaNGOS classic-db,
+-- creature_template con NpcFlags 4096) y la casa que les asigna el servidor
+-- según su facción: 120 Bahía del Botín, 474 Gadgetzan y 855 Vista Eterna son
+-- neutrales; 12/55/80 Alianza; 29/68/104 Horda.
+Logic.SUBASTADORES = {
+  [9858] = 'Neutral', [15677] = 'Neutral', [15681] = 'Neutral', -- Bahía del Botín
+  [8661] = 'Neutral', -- Gadgetzan
+  [9857] = 'Neutral', -- Vista Eterna
+  [8670] = 'Alliance', [8719] = 'Alliance', [15519] = 'Alliance', [15659] = 'Alliance',
+  [8671] = 'Alliance', [8720] = 'Alliance', [9859] = 'Alliance', [15518] = 'Alliance',
+  [8669] = 'Alliance', [8723] = 'Alliance', [15678] = 'Alliance', [15679] = 'Alliance',
+  [8673] = 'Horde', [8724] = 'Horde', [9856] = 'Horde',
+  [8672] = 'Horde', [8721] = 'Horde', [15675] = 'Horde', [15676] = 'Horde', [15680] = 'Horde',
+  [15682] = 'Horde', [15683] = 'Horde', [15684] = 'Horde', [15686] = 'Horde',
+  [8674] = 'Horde', [8722] = 'Horde',
+}
+
+-- ID de criatura de un GUID "Creature-0-<srv>-<inst>-<zona>-<id>-<spawn>".
+function Logic.npcIdDeGuid(guid)
+  if type(guid) ~= 'string' then return nil end
+  local tipo, id = string.match(guid, '^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-')
+  if tipo ~= 'Creature' then return nil end
+  return tonumber(id)
+end
+
+-- Casa abierta a partir del subastador. Dos señales independientes del idioma:
+-- su ID conocido y su facción (UnitFactionGroup da nil para los goblins de las
+-- casas neutrales). Si discrepan no se adivina.
+--   npcId: número o nil; npcFaccion: 'Horde'|'Alliance'|'Neutral'|nil;
+--   faccionLegible: true si UnitFactionGroup('npc') se pudo leer (no secreto,
+--   y el NPC existe), de modo que un nil significa «sin facción».
+-- Devuelve casa ('Horde'|'Alliance'|'Neutral'|nil) y método.
+function Logic.casaDe(npcId, npcFaccion, faccionLegible)
+  local porId = npcId and Logic.SUBASTADORES[npcId] or nil
+  local porFaccion = nil
+  if npcFaccion == 'Horde' or npcFaccion == 'Alliance' then
+    porFaccion = npcFaccion
+  elseif faccionLegible and (npcFaccion == nil or npcFaccion == 'Neutral') then
+    porFaccion = 'Neutral'
+  end
+  if porId and porFaccion then
+    if porId == porFaccion then return porId, 'id+faccion' end
+    return nil, 'conflicto'
+  end
+  if porId then return porId, 'id' end
+  if porFaccion then return porFaccion, 'faccion' end
+  return nil, 'sin-subastador'
+end
+
+-- Nombre del grupo de casas igual que Auctionator en Forever (nombres de reino
+-- regionales: las casas se agrupan por reglas).
+function Logic.nombreRuleset(pvp, rp, hc)
+  if pvp and rp then return 'RPPvP' end
+  if pvp then return 'PvP' end
+  if rp then return 'RP' end
+  if hc then return 'HC' end
+  return 'PvE'
+end
+
+-- Clases de ítem con variantes (sufijo, nivel) que no se comparan por ID base:
+-- 2 armas, 4 armaduras, 17 mascotas de duelo. classID nil = ítem desconocido.
+function Logic.claseSimple(classID)
+  return type(classID) == 'number' and classID ~= 2 and classID ~= 4 and classID ~= 17
+end
+
+function Logic.encodeCasa(o)
+  return o.m .. ',' .. o.lo .. ',' .. o.hi .. ',' .. o.av .. ',' .. o.n
+end
+
+function Logic.decodeCasa(v)
+  if type(v) ~= 'string' then return nil end
+  local m, lo, hi, av, n = string.match(v, '^(%d+),(%d+),(%d+),(%d+),(%d+)$')
+  if not m then return nil end
+  m, lo, hi, av, n = tonumber(m), tonumber(lo), tonumber(hi), tonumber(av), tonumber(n)
+  if m <= 0 or lo <= 0 or lo > hi or n < 1 then return nil end
+  return { m = m, lo = lo, hi = hi, av = av, n = n }
+end
+
+function Logic.ensureCasas(c)
+  if type(c) ~= 'table' or c.v ~= 1 then return { v = 1, dias = {} } end
+  if type(c.dias) ~= 'table' then c.dias = {} end
+  return c
+end
+
+-- Anota una observación (precio unitario mínimo y unidades a la venta) de un
+-- ítem simple en la casa abierta. Semántica diaria del diario: m = último
+-- mínimo visto, lo/hi = mínimo/máximo de los mínimos, av = máximo de unidades,
+-- n = veces visto. Devuelve true si anotó.
+function Logic.observarCasa(casas, day, grupo, casa, fj, key, precio, cantidad, ts)
+  if casa ~= 'Horde' and casa ~= 'Alliance' and casa ~= 'Neutral' then return false end
+  if type(grupo) ~= 'string' or grupo == '' or #grupo > 60 then return false end
+  if not Logic.esClaveSimple(key) then return false end
+  if type(precio) ~= 'number' or precio < 1 or precio > 1e13 then return false end
+  local p = math.floor(precio)
+  local q = (type(cantidad) == 'number' and cantidad >= 0) and math.floor(cantidad) or 0
+  key = type(key) == 'number' and tostring(key) or key
+  local dia = casas.dias[day]
+  if dia == nil then dia = {}; casas.dias[day] = dia end
+  local slotKey = grupo .. '|' .. casa
+  local s = dia[slotKey]
+  if s == nil then
+    s = { grupo = grupo, casa = casa, items = {} }
+    dia[slotKey] = s
+  end
+  s.at = ts
+  if fj == 'Horde' or fj == 'Alliance' then s.fj = fj end
+  local old = Logic.decodeCasa(s.items[key])
+  if old == nil then
+    s.items[key] = Logic.encodeCasa({ m = p, lo = p, hi = p, av = q, n = 1 })
+  else
+    s.items[key] = Logic.encodeCasa({
+      m = p, lo = math.min(old.lo, p), hi = math.max(old.hi, p),
+      av = math.max(old.av, q), n = math.min(old.n + 1, 999999),
+    })
+  end
+  return true
+end
+
+-- Escaneo completo (lista replicada): mínimo unitario y unidades por ítem.
+function Logic.acumular(acc, itemID, buyout, count)
+  if type(itemID) ~= 'number' or type(buyout) ~= 'number' or type(count) ~= 'number' then return end
+  if buyout <= 0 or count <= 0 then return end
+  local unit = math.floor(buyout / count)
+  if unit < 1 then return end
+  local a = acc[itemID]
+  if a == nil then
+    acc[itemID] = { unit, count }
+  else
+    if unit < a[1] then a[1] = unit end
+    a[2] = a[2] + count
+  end
+end
+
+function Logic.podarCasas(casas, nowDay, ret)
+  local r = type(ret) == 'number' and ret or 14
+  local removed = 0
+  for day in pairs(casas.dias) do
+    if type(day) ~= 'number' or day < nowDay - r then
+      casas.dias[day] = nil
+      removed = removed + 1
+    end
+  end
+  return removed
+end
+
+-- Observaciones guardadas en el diario y en las casas.
+function Logic.contarObservaciones(journal)
+  local n = 0
+  for _, e in pairs(journal.entries or {}) do
+    for _ in pairs(type(e) == 'table' and e.items or {}) do n = n + 1 end
+  end
+  local c = journal.casas
+  if type(c) == 'table' and type(c.dias) == 'table' then
+    for _, dia in pairs(c.dias) do
+      for _, s in pairs(type(dia) == 'table' and dia or {}) do
+        for _ in pairs(type(s) == 'table' and s.items or {}) do n = n + 1 end
+      end
+    end
+  end
+  return n
+end
+
+-- Tope de tamaño: el plugin no lee un diario de más de 8 MiB. Cada observación
+-- ocupa unos 46 bytes en el archivo; se quitan los días más viejos (de ambos
+-- bloques a la vez) hasta quedar en maxObs, sin tocar el día en curso.
+-- Devuelve los días quitados.
+Logic.MAX_OBS = 140000
+function Logic.podarPorTamano(journal, nowDay, maxObs)
+  local tope = maxObs or Logic.MAX_OBS
+  local quitados = 0
+  local total = Logic.contarObservaciones(journal)
+  while total > tope do
+    local viejo = nil
+    for day in pairs(journal.entries or {}) do
+      if type(day) == 'number' and day < nowDay and (viejo == nil or day < viejo) then viejo = day end
+    end
+    local c = journal.casas
+    if type(c) == 'table' and type(c.dias) == 'table' then
+      for day in pairs(c.dias) do
+        if type(day) == 'number' and day < nowDay and (viejo == nil or day < viejo) then viejo = day end
+      end
+    end
+    if viejo == nil then break end
+    if journal.entries then journal.entries[viejo] = nil end
+    if type(c) == 'table' and type(c.dias) == 'table' then c.dias[viejo] = nil end
+    quitados = quitados + 1
+    total = Logic.contarObservaciones(journal)
+  end
+  return quitados
 end
 
 -- Poda por retención (días) y tope duro de entradas (conserva las recientes).
@@ -125,7 +386,7 @@ end
 -- Saneamiento al cargar: un SavedVariables corrupto nunca rompe el addon.
 function Logic.ensure(journal)
   if type(journal) ~= 'table' or journal.version ~= 1 then
-    return { version = 1, retentionDays = 14, entries = {} }
+    return { version = 1, formato = 2, retentionDays = 14, entries = {} }
   end
   if type(journal.entries) ~= 'table' then journal.entries = {} end
   local r = journal.retentionDays
