@@ -9,6 +9,12 @@ facción, con una skill para que tu agente responda con los mismos datos.
 
 ## Estado
 
+- Versión 2.4.1: separa la casa de subastas de tu facción de las neutrales (Bahía del Botín,
+  Gadgetzan, Vista Eterna), que Auctionator mezcla. El addon WoWForeverBridge 1.4.0 anota lo
+  que muestra cada casa y la tarjeta «¿Dónde vender?» de Mercado las compara después de la
+  comisión (5 % y 15 %, los valores de Classic, rotulados como supuesto editable). El diario
+  del addon además pesa mucho menos: uno real bajó de 57 MB a menos de 4 MB. Aún no
+  verificado en el cliente de Forever.
 - Versión 2.4.0: farmeo para ganar oro, con un plan de sesión que puntúa el oro que de verdad
   te queda por hora (el valor completo de cada muerte, un tope de venta por ítem, campamentos
   reales) y el addon WoWForeverFarm para medir tus sesiones en el juego, aún no verificado en
@@ -23,8 +29,8 @@ facción, con una skill para que tu agente responda con los mismos datos.
   El mercado muestra la miniatura de cada ítem, ligada a su id. La 2.0.0 añadió el mercado
   local, el planificador de profesiones y la skill del agente; la 1.0.0 solo cubría tres
   clases (Cazador, Guerrero y Chamán).
-- Enviado al catálogo de plugins de Hermes como `wow-forever`; cuando esté listado,
-  `hermes plugins search wow-forever` lo encuentra. Probado en Linux con Hermes Agent
+- Listado en el catálogo de plugins de Hermes como `wow-forever`: `hermes plugins search
+  wow-forever` lo encuentra. Probado en Linux con Hermes Agent
   v0.23.0, que es la versión mínima.
 - WoW Forever es el juego oficial de Blizzard (producto `wowf`, cliente 1.60), no un servidor
   privado. Este proyecto no tiene afiliación con Blizzard.
